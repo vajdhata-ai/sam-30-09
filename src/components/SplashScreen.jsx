@@ -1,21 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { AuremLogo } from './Icons';
 
 const SplashScreen = ({ onComplete }) => {
     const [phase, setPhase] = useState(0); // 0=enter, 1=logo, 2=text, 3=exit
+    const onCompleteRef = useRef(onComplete);
+    onCompleteRef.current = onComplete;
 
     useEffect(() => {
         const t1 = setTimeout(() => setPhase(1), 500);
         const t2 = setTimeout(() => setPhase(2), 1500);
         const t3 = setTimeout(() => setPhase(3), 5000);
-        const t4 = setTimeout(() => onComplete?.(), 5800);
+        const t4 = setTimeout(() => onCompleteRef.current?.(), 5800);
         return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
-    }, [onComplete]);
+    }, []);
 
     return (
         <div
-            className={`fixed inset-0 z-[200] flex items-center justify-center transition-all duration-700 ease-[cubic-bezier(0.8,0,0.2,1)]
-                ${phase >= 3 ? 'opacity-0 scale-105' : 'opacity-100 scale-100'}
+            onClick={() => onCompleteRef.current?.()}
+            className={`fixed inset-0 z-[200] flex items-center justify-center cursor-pointer bg-theme-bg transition-all duration-700 ease-[cubic-bezier(0.8,0,0.2,1)]
+                ${phase >= 3 ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'}
             `}
         >
             {/* Subtle grid overlay using theme primary */}

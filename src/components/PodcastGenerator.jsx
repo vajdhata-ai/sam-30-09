@@ -1,330 +1,525 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-    Mic, Play, Pause, SkipBack, Radio, Volume2,
-    Shield, Sparkles, User, Lock, Check
+import { 
+  Mic, Play, Pause, RotateCcw, Volume2, VolumeX, 
+  Check, CheckCircle2, ChevronRight, BookOpen, Video, Award, 
+  Sparkles, Download, ArrowRight, Shield, Zap, Search, Filter, Radio
 } from './Icons';
-import { useTheme } from '../contexts/ThemeContext';
-import { useAuth } from '../contexts/AuthContext';
+import { useCurriculum } from '../contexts/CurriculumContext';
 import { usePodcast } from '../contexts/PodcastContext';
-import { nccSyllabusData } from '../data/nccSyllabusData';
+import { useAuth } from '../contexts/AuthContext';
 
-const PodcastGenerator = () => {
-    const { isDark } = useTheme();
-    const { userProfile } = useAuth();
-    const podcast = usePodcast();
+export const PodcastGenerator = ({ onNavigate }) => {
+  const { 
+    modules, 
+    curriculum, 
+    activeModule, 
+    openModule, 
+    updateProgress, 
+    progressMap,
+    isModuleDownloaded,
+    toggleOfflineDownload
+  } = useCurriculum();
+  const { currentUser } = useAuth();
+  const podcast = usePodcast();
 
-    const userWing = userProfile?.wing || 'army';
-    
-    // Combine common subjects and wing-specific subjects
-    const availableChapters = [
-        ...(nccSyllabusData.common || []),
-        ...(nccSyllabusData[userWing] || [])
-    ].sort((a, b) => a.chapterNumber - b.chapterNumber);
+  const [selectedModule, setSelectedModule] = useState(() => activeModule || modules[0]);
+  const [podcastType, setPodcastType] = useState('long'); // 'short' | 'long'
+  const [filterType, setFilterType] = useState('all'); // 'all' | 'dual'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDomain, setSelectedDomain] = useState('all');
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1.0);
+  const [isMuted, setIsMuted] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
 
-    const [activeChapter, setActiveChapter] = useState(null);
+  const audioRef = useRef(null);
 
-    // Use PodcastContext for persistent playback state
-    const podcastScript = podcast.podcastScript;
-    const isPlaying = podcast.isPlaying;
-    const currentLineIndex = podcast.currentLineIndex;
-    const isPlaybackFinished = podcast.isFinished;
-    const isLoadingAudio = podcast.isLoadingAudio;
-    const ttsProgress = podcast.ttsProgress;
+  // Synchronize when activeModule is set via external navigation
+  useEffect(() => {
+    if (activeModule) {
+      setSelectedModule(activeModule);
+    }
+  }, [activeModule]);
 
-    const [volume, setVolume] = useState(1.0);
-    const transcriptRef = useRef(null);
+  // When selectedModule changes, default podcastType appropriately
+  useEffect(() => {
+    if (selectedModule) {
+      if (selectedModule.longPodcastUrl && !selectedModule.shortPodcastUrl) {
+        setPodcastType('long');
+      } else if (selectedModule.shortPodcastUrl && !selectedModule.longPodcastUrl) {
+        setPodcastType('short');
+      }
+      setIsPlaying(false);
+      setCurrentTime(0);
+    }
+  }, [selectedModule?.id]);
 
-    // Auto-scroll transcript to current line
-    useEffect(() => {
-        if (podcast.currentLineIndex >= 0 && transcriptRef.current) {
-            const activeEl = transcriptRef.current.querySelector(`[data-line-idx="${podcast.currentLineIndex}"]`);
-            if (activeEl) {
-                activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
+  // Compute active audio URL
+  const activeAudioUrl = (podcastType === 'short' && selectedModule?.shortPodcastUrl)
+    ? selectedModule.shortPodcastUrl
+    : (selectedModule?.longPodcastUrl || selectedModule?.shortPodcastUrl || selectedModule?.podcastUrl);
+
+  // Reload audio element on source change
+  useEffect(() => {
+    if (audioRef.current && activeAudioUrl) {
+      audioRef.current.src = activeAudioUrl;
+      audioRef.current.load();
+      setIsPlaying(false);
+      setCurrentTime(0);
+    }
+  }, [activeAudioUrl]);
+
+  const currentProgress = progressMap[selectedModule?.id] || { progressPercent: 0, isCompleted: false };
+  const isDownloaded = isModuleDownloaded(selectedModule?.id);
+
+  // Auto-save audio progress every 8s
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (audioRef.current && !audioRef.current.paused && selectedModule) {
+        const cur = audioRef.current.currentTime;
+        const dur = audioRef.current.duration || 1;
+        const pct = Math.round((cur / dur) * 100);
+        updateProgress(selectedModule.id, 'podcast', pct, cur, 8);
+        if (pct >= 95 && !currentProgress.isCompleted) {
+          setShowCelebration(true);
+          setTimeout(() => setShowCelebration(false), 3500);
         }
-    }, [podcast.currentLineIndex]);
+      }
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [selectedModule, currentProgress.isCompleted]);
 
-    const handleLoadPodcast = (chapter) => {
-        setActiveChapter(chapter);
-        if (chapter.podcastScript && chapter.podcastScript.length > 0) {
-            podcast.loadPodcast(chapter.podcastScript, `${chapter.chapterName}`);
-        } else {
-            alert("No podcast script available for this chapter yet.");
-        }
-    };
+  // Speed controls
+  const cycleSpeed = () => {
+    const speeds = [1.0, 1.25, 1.5, 2.0, 0.75];
+    const nextIdx = (speeds.indexOf(playbackSpeed) + 1) % speeds.length;
+    const newSpeed = speeds[nextIdx];
+    setPlaybackSpeed(newSpeed);
+    if (audioRef.current) audioRef.current.playbackRate = newSpeed;
+  };
 
-    // Playback is fully managed by PodcastContext — just delegate
-    const togglePlayback = () => podcast.togglePlay();
-    const stopPlayback = () => podcast.stopPodcast();
-    const skipToLine = (idx) => podcast.jumpToLine(idx);
+  const togglePlay = () => {
+    if (!audioRef.current) return;
+    if (audioRef.current.paused) {
+      audioRef.current.play();
+      setIsPlaying(true);
+    } else {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
 
-    // Progress percentage
-    const progress = podcastScript.length > 0 ? ((currentLineIndex + 1) / podcastScript.length) * 100 : 0;
+  const handleManualComplete = () => {
+    if (selectedModule && !currentProgress.isCompleted) {
+      updateProgress(selectedModule.id, 'podcast', 100, duration, 150);
+      setShowCelebration(true);
+      setTimeout(() => setShowCelebration(false), 3500);
+    }
+  };
 
-    // Estimated total words in script
-    const totalWords = podcastScript.reduce((sum, line) => sum + (line.text?.split(/\s+/).length || 0), 0);
-    const estMinutes = Math.max(1, Math.round(totalWords / 150));
+  const seekBy = (seconds) => {
+    if (!audioRef.current) return;
+    audioRef.current.currentTime = Math.max(0, Math.min(duration, audioRef.current.currentTime + seconds));
+  };
 
-    return (
-        <div className={`h-full bg-theme-bg text-theme-text font-sans transition-colors duration-300 overflow-y-auto custom-scrollbar`}>
-            {/* Header */}
-            <div className={`px-6 py-5 flex items-center justify-between z-30 glass-3d-elevated border-b rounded-b-3xl mx-4 mt-4
-                bg-theme-surface border-theme-border shadow-md
-            `}>
-                <div className="flex items-center gap-4 group cursor-default">
-                    <div className={`p-3 rounded-2xl bg-theme-bg shadow-xl shadow-[var(--theme-primary)]/20 border border-theme-border group-hover:scale-110 group-hover:-rotate-6 transition-all duration-500`}>
-                        <Radio className="w-6 h-6 text-theme-primary animate-pulse" />
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-xl font-black uppercase tracking-widest text-theme-text">
-                                Audio Studio
-                            </h1>
-                            <span className="px-2 py-0.5 rounded-full bg-theme-primary/10 text-theme-primary text-[10px] font-black uppercase tracking-widest border border-theme-primary/20">Curated By NCC</span>
-                        </div>
-                        <p className="text-[10px] font-black text-theme-muted uppercase tracking-[0.3em] mt-0.5">Pre-recorded Syllabus Podcasts</p>
-                    </div>
+  const playlist = modules.filter(m => {
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const match = m.title.toLowerCase().includes(q) || m.tags?.some(t => t.toLowerCase().includes(q));
+      if (!match) return false;
+    }
+    if (selectedDomain !== 'all' && m.domainId !== selectedDomain) return false;
+    if (filterType === 'dual' && !m.hasDualPodcast) return false;
+    return true;
+  });
+
+  const formatTime = (secs) => {
+    if (!secs || isNaN(secs)) return '0:00';
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
+
+  return (
+    <div className="h-full overflow-hidden flex flex-col bg-[#0A0D18] font-sans relative">
+      {/* Celebration Overlay */}
+      {showCelebration && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-fade-in pointer-events-none">
+          <div className="p-8 rounded-3xl bg-theme-surface/90 border border-purple-400/30 text-center shadow-2xl flex flex-col items-center gap-3">
+            <div className="p-4 rounded-2xl bg-purple-500/20 text-purple-300 animate-bounce">
+              <Award className="w-12 h-12" />
+            </div>
+            <h3 className="text-xl font-black text-purple-300 tracking-wider uppercase">Audio Mastered!</h3>
+            <p className="text-sm text-theme-text font-medium">+{selectedModule.pointsValue} Points claimed for this podcast briefing.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Audio Element with Dynamic Source */}
+      <audio
+        ref={audioRef}
+        src={activeAudioUrl}
+        onTimeUpdate={() => {
+          if (audioRef.current) {
+            setCurrentTime(audioRef.current.currentTime);
+            setDuration(audioRef.current.duration || 0);
+          }
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => {
+          setIsPlaying(false);
+          handleManualComplete();
+        }}
+      />
+
+      {/* â•â•â• TOP COMMAND HEADER â•â•â• */}
+      <header className="px-6 py-4 border-b border-white/[0.06] bg-black/40 backdrop-blur-xl flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.15)]">
+            <Mic className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
+                Audio Studio
+              </span>
+              <span className="text-xs text-theme-muted font-bold">21 High-Fidelity Podcasts</span>
+            </div>
+            <h1 className="text-lg md:text-xl font-black text-white tracking-wide mt-0.5">
+              Cadet Tactical Podcast Studio
+            </h1>
+          </div>
+        </div>
+
+      </header>
+
+      {/* â•â•â• MAIN STUDIO DECK (Dual Pane: Turntable Deck + Playlist) â•â•â• */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+        
+        {/* LEFT / CENTER: AUDIO PLAYER DECK */}
+        <div className="flex-1 flex flex-col items-center justify-center p-6 md:p-10 overflow-y-auto custom-scrollbar relative">
+          {/* Ambient Lighting */}
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[140px] pointer-events-none" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none" />
+
+          <div className="max-w-xl w-full flex flex-col items-center text-center relative z-10 space-y-6">
+
+            {/* Artwork Card with Halo Glow */}
+            <div className="relative w-48 h-48 md:w-60 md:h-60 rounded-[32px] p-2 bg-gradient-to-tr from-purple-500/20 via-white/5 to-cyan-500/20 border border-white/10 shadow-2xl group">
+              <div className="w-full h-full rounded-[24px] overflow-hidden relative bg-black/60">
+                <img 
+                  src={selectedModule?.thumbnailUrl} 
+                  alt={selectedModule?.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                
+                {/* Visualizer bars in artwork */}
+                <div className="absolute bottom-3 left-4 right-4 flex items-end justify-center gap-1.5 h-8 pointer-events-none">
+                  {[...Array(12)].map((_, i) => (
+                    <div 
+                      key={i} 
+                      className={`w-1.5 rounded-full bg-gradient-to-t from-purple-500 to-cyan-400 transition-all duration-300 ${
+                        isPlaying ? 'animate-pulse' : 'h-2'
+                      }`}
+                      style={{
+                        height: isPlaying ? `${Math.max(15, (Math.sin(i * 1.5 + (currentTime || 1)) * 50) + 50)}%` : '6px',
+                        animationDelay: `${i * 70}ms`
+                      }}
+                    />
+                  ))}
                 </div>
+              </div>
+
+              {/* Offline indicator badge */}
+              {isDownloaded && (
+                <div className="absolute top-4 right-4 p-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 backdrop-blur-md border border-emerald-500/30 text-[10px] font-bold flex items-center gap-1">
+                  <Check className="w-3 h-3" /> Offline
+                </div>
+              )}
             </div>
 
-            <div className="max-w-6xl mx-auto px-6 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 mt-8">
-
-                {/* Left Sidebar: Chapter Selection */}
-                <div className="lg:col-span-4 space-y-6 animate-enter opacity-0 delay-100 fill-mode-forwards" style={{ animationFillMode: 'forwards' }}>
-                    <div className={`p-6 rounded-3xl border space-y-4 bg-theme-surface border-theme-border shadow-sm`}>
-                        <h3 className="text-xs font-bold text-theme-primary uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <Shield className="w-4 h-4" /> Curriculum Episodes
-                        </h3>
-                        <p className="text-xs text-theme-muted mb-4 font-medium leading-relaxed">
-                            Select an official chapter from your syllabus to listen to the curated discussion between our NCC experts.
-                        </p>
-                        
-                        <div className="space-y-3 max-h-[600px] overflow-y-auto custom-scrollbar pr-2">
-                            {availableChapters.map((chapter) => {
-                                const isSelected = activeChapter?.id === chapter.id;
-                                const hasAudio = chapter.podcastScript && chapter.podcastScript.length > 0;
-                                
-                                return (
-                                    <div 
-                                        key={chapter.id} 
-                                        onClick={() => hasAudio && handleLoadPodcast(chapter)}
-                                        className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                                            isSelected 
-                                                ? 'bg-theme-primary/10 border-theme-primary shadow-sm' 
-                                                : hasAudio 
-                                                    ? 'bg-theme-bg border-theme-border hover:border-theme-primary/50 cursor-pointer' 
-                                                    : 'bg-theme-bg border-theme-border opacity-50 cursor-not-allowed'
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
-                                                isSelected ? 'bg-theme-primary text-theme-bg' : 'bg-theme-surface text-theme-muted'
-                                            }`}>
-                                                {chapter.chapterNumber}
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <span className={`text-sm font-bold truncate max-w-[160px] ${isSelected ? 'text-theme-primary' : 'text-theme-text'}`}>
-                                                    {chapter.chapterName}
-                                                </span>
-                                                <span className="text-[9px] uppercase tracking-wider text-theme-muted font-bold">
-                                                    {chapter.wing === 'common' ? 'Common Subject' : `${userWing} Wing`}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        {isSelected && <Check className="w-4 h-4 text-theme-primary" />}
-                                        {!hasAudio && <Lock className="w-3 h-3 text-theme-muted" />}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Right: Studio Player & Transcript */}
-                <div className="lg:col-span-8 animate-enter opacity-0 delay-200 fill-mode-forwards" style={{ animationFillMode: 'forwards' }}>
-
-                    {/* Player UI */}
-                    <div className={`p-10 rounded-[56px] glass-3d-elevated relative overflow-hidden transition-all duration-700
-                    bg-theme-surface border border-theme-border shadow-2xl
-                `}>
-                        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-transparent via-theme-primary to-transparent animate-pulse opacity-50" />
-
-                        {/* Status Bar */}
-                        <div className="flex items-center justify-between mb-8">
-                            <div className="flex items-center gap-6">
-                                <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] shadow-lg transition-all duration-500
-                                ${isPlaying
-                                        ? 'bg-gradient-to-r from-theme-primary to-theme-secondary text-theme-bg animate-pulse shadow-[0_0_15px_var(--theme-primary)]'
-                                        : 'bg-theme-bg text-theme-muted border border-theme-border'}
-                            `}>
-                                    {isPlaying ? (isLoadingAudio ? 'Loading Audio...' : 'Transmitting') : (isPlaybackFinished ? 'Complete' : 'Standby')}
-                                </div>
-                                <div className="text-[10px] font-black text-theme-muted uppercase tracking-[0.3em]">
-                                    {podcastScript.length > 0 ? `${podcastScript.length} Segments • ~${estMinutes} min` : 'Select Episode'}
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <div className="flex items-center gap-2 group cursor-pointer">
-                                    <span className={`w-3 h-3 rounded-full transition-all duration-300 ${isPlaying ? 'bg-theme-secondary shadow-[0_0_15px_var(--theme-secondary)] scale-110' : 'bg-theme-bg border border-theme-border'}`}></span>
-                                    <span className="text-[10px] font-black text-theme-muted uppercase tracking-widest group-hover:text-theme-primary transition-colors">SARVAM TTS</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Transcript / Conversation View */}
-                        <div ref={transcriptRef} className={`h-[400px] mb-8 transition-opacity duration-500 overflow-y-auto custom-scrollbar`}>
-                            {podcastScript.length === 0 ? (
-                                <div className="h-full flex flex-col items-center justify-center text-center px-12">
-                                    <div className={`p-6 rounded-full mb-6 bg-theme-bg border border-theme-border`}>
-                                        <Mic className="w-12 h-12 text-theme-muted" />
-                                    </div>
-                                    <h4 className="text-2xl font-black uppercase tracking-widest mb-2 text-theme-text">Awaiting Selection</h4>
-                                    <p className="text-sm font-bold text-theme-muted uppercase tracking-wider">Select a curriculum episode from the left panel to begin playback.</p>
-                                    <div className="mt-8 flex items-center gap-4 text-[10px] text-theme-muted uppercase tracking-wider font-black">
-                                        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-theme-primary"></span> Cadet Ria</span>
-                                        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-theme-secondary"></span> Instructor Kabir</span>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="space-y-3 p-2">
-                                    {podcastScript.map((line, idx) => {
-                                        const isActive = currentLineIndex === idx;
-                                        const isHost = ['host', 'ria', 'cadet'].includes(line.speaker?.toLowerCase());
-                                        return (
-                                            <div
-                                                key={idx}
-                                                data-line-idx={idx}
-                                                className={`flex gap-4 p-4 rounded-2xl transition-all duration-500 cursor-pointer group
-                                                    ${isActive ? 'bg-theme-bg shadow-sm scale-[1.02] -translate-y-1 border border-theme-border/50' : 'hover:bg-theme-bg/50'}
-                                                `}
-                                                onClick={() => skipToLine(idx)}
-                                            >
-                                                {/* Speaker Avatar */}
-                                                <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-theme-bg shadow-lg transition-all duration-300
-                                                    ${isHost
-                                                        ? `bg-theme-primary ${isActive ? 'shadow-[0_0_15px_var(--theme-primary)] scale-110' : 'opacity-80'}`
-                                                        : `bg-theme-secondary ${isActive ? 'shadow-[0_0_15px_var(--theme-secondary)] scale-110' : 'opacity-80'}`
-                                                    }
-                                                `}>
-                                                    {isHost ? <User className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
-                                                </div>
-
-                                                <div className="flex-1 min-w-0 mt-0.5">
-                                                    <div className="flex items-center gap-2 mb-1.5">
-                                                        <span className={`text-[10px] font-black uppercase tracking-widest ${isHost ? 'text-theme-primary' : 'text-theme-secondary'}`}>
-                                                            {isHost ? 'Cadet Ria' : 'Instructor Kabir'}
-                                                        </span>
-                                                        {isActive && isPlaying && (
-                                                            <span className="flex gap-0.5">
-                                                                {[0, 1, 2].map(i => (
-                                                                    <span key={i} className={`w-1 rounded-full ${isHost ? 'bg-theme-primary' : 'bg-theme-secondary'}`}
-                                                                        style={{ height: `${6 + Math.random() * 8}px`, animation: `wave 0.8s ease-in-out infinite ${i * 0.15}s` }}
-                                                                    />
-                                                                ))}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className={`text-[13px] leading-relaxed ${isActive ? 'text-theme-text font-semibold' : 'text-theme-muted font-medium'}`}>
-                                                        {line.text}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Progress Bar */}
-                        {podcastScript.length > 0 && (
-                            <div className="mb-6 px-2">
-                                <div className="relative h-1.5 w-full bg-theme-border rounded-full overflow-hidden">
-                                    <div
-                                        className="absolute top-0 left-0 h-full bg-gradient-to-r from-theme-primary to-theme-secondary rounded-full transition-all duration-500"
-                                        style={{ width: `${progress}%` }}
-                                    />
-                                </div>
-                                <div className="flex items-center justify-between text-[10px] font-mono font-bold text-theme-muted mt-1.5 px-0.5">
-                                    <span>{currentLineIndex + 1} / {podcastScript.length}</span>
-                                    <span>~{estMinutes} min</span>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Controls Bar */}
-                        <div className={`p-6 rounded-3xl border flex items-center justify-between bg-theme-bg border-theme-border shadow-inner`}>
-                            <div className="flex items-center gap-6">
-                                <button
-                                    onClick={stopPlayback}
-                                    className="p-3 rounded-full hover:bg-theme-surface border border-transparent hover:border-theme-border text-theme-muted hover:text-theme-text transition-colors"
-                                    title="Reset"
-                                >
-                                    <SkipBack className="w-5 h-5 fill-current" />
-                                </button>
-
-                                <button
-                                    onClick={togglePlayback}
-                                    disabled={podcastScript.length === 0}
-                                    className={`w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl
-                                    ${podcastScript.length === 0
-                                            ? 'bg-theme-surface border border-theme-border text-theme-muted'
-                                            : 'bg-theme-primary text-theme-bg hover:scale-110 active:scale-95 shadow-[0_0_20px_var(--theme-primary)]'}
-                                `}
-                                >
-                                    {isPlaying ? <Pause className="w-7 h-7 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
-                                </button>
-                            </div>
-
-                            {/* Waveform Visualization */}
-                            <div className="hidden md:flex flex-1 mx-12 items-center gap-[3px] h-8">
-                                {[...Array(30)].map((_, i) => (
-                                    <div
-                                        key={i}
-                                        className={`w-[3px] rounded-full transition-all duration-300 ${isPlaying && !isLoadingAudio ? 'bg-theme-primary/60' : 'bg-theme-border'}`}
-                                        style={{
-                                            height: isPlaying && !isLoadingAudio ? `${Math.random() * 100}%` : '4px',
-                                            animation: isPlaying && !isLoadingAudio ? `wave 1s ease-in-out infinite ${i * 0.05}s` : 'none'
-                                        }}
-                                    ></div>
-                                ))}
-                            </div>
-
-                            <div className="flex items-center gap-3">
-                                <Volume2 className="w-5 h-5 text-theme-muted" />
-                                <input
-                                    type="range"
-                                    min="0"
-                                    max="1"
-                                    step="0.1"
-                                    value={volume}
-                                    onChange={e => {
-                                        setVolume(parseFloat(e.target.value));
-                                        // Context handles internal volume for TTS
-                                    }}
-                                    className="w-20 h-1 accent-theme-primary"
-                                />
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
+            {/* Title & Domain */}
+            <div>
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
+                  {selectedModule?.domainTitle || 'NCC Syllabus'}
+                </span>
+                <span className="text-xs text-theme-muted font-bold">
+                  +{selectedModule?.pointsValue} PTS
+                </span>
+              </div>
+              <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
+                {selectedModule?.title}
+              </h2>
+              <p className="text-xs text-theme-muted mt-1 max-w-md mx-auto line-clamp-2">
+                Tactical audio briefing narrated with military clarity and theoretical depth.
+              </p>
             </div>
 
-            <style jsx>{`
-                @keyframes wave {
-                    0%, 100% { height: 20%; }
-                    50% { height: 100%; }
-                }
-                .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-                .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-                .custom-scrollbar::-webkit-scrollbar-thumb {
-                    background: ${isDark ? '#374151' : '#E5E7EB'};
-                    border-radius: 10px;
-                }
-            `}</style>
-        </div >
-    );
+            {/* Dual Podcast Format Selector (Short Tactical Briefing vs Long Masterclass) */}
+            {selectedModule?.hasDualPodcast ? (
+              <div className="flex items-center p-1 rounded-2xl bg-white/[0.04] border border-white/10 w-full max-w-md mx-auto shadow-inner">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPodcastType('short');
+                    setIsPlaying(false);
+                  }}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                    podcastType === 'short'
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Quick Briefing</span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-black/40 text-amber-300 font-black">SHORT</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPodcastType('long');
+                    setIsPlaying(false);
+                  }}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                    podcastType === 'long'
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Radio className="w-3.5 h-3.5 text-cyan-300" />
+                  <span>Deep Dive</span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-black/40 text-cyan-300 font-black">FULL</span>
+                </button>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-purple-300">
+                <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                <span>{selectedModule?.shortPodcastUrl ? '⚡ Tactical Short Briefing' : '🎙️ Comprehensive Masterclass Edition'}</span>
+              </div>
+            )}
+
+            {/* Scrubber Bar */}
+            <div className="w-full space-y-1.5">
+              <div className="relative w-full h-2 bg-white/10 rounded-full overflow-hidden cursor-pointer group"
+                onClick={(e) => {
+                  if (!duration || !audioRef.current) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const clickPct = (e.clientX - rect.left) / rect.width;
+                  audioRef.current.currentTime = clickPct * duration;
+                }}
+              >
+                <div 
+                  className="h-full bg-gradient-to-r from-purple-500 to-cyan-400 rounded-full transition-all duration-150"
+                  style={{ width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[11px] font-semibold text-theme-muted px-1">
+                <span>{formatTime(currentTime)}</span>
+                <span>{formatTime(duration)}</span>
+              </div>
+            </div>
+
+            {/* Main Playback Controls */}
+            <div className="flex items-center justify-center gap-5">
+              {/* -10s */}
+              <button
+                onClick={() => seekBy(-10)}
+                className="p-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5 transition-all text-xs font-bold"
+                title="Rewind 10s"
+              >
+                -10s
+              </button>
+
+              {/* Play / Pause Giant Button */}
+              <button
+                onClick={togglePlay}
+                className="w-16 h-16 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white flex items-center justify-center shadow-[0_0_30px_rgba(147,51,234,0.4)] hover:scale-105 active:scale-95 transition-all"
+              >
+                {isPlaying ? <Pause className="w-7 h-7" /> : <Play className="w-7 h-7 ml-1" />}
+              </button>
+
+              {/* +10s */}
+              <button
+                onClick={() => seekBy(10)}
+                className="p-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5 transition-all text-xs font-bold"
+                title="Forward 10s"
+              >
+                +10s
+              </button>
+
+              {/* Speed cycling */}
+              <button
+                onClick={cycleSpeed}
+                className="px-3.5 py-2 rounded-xl text-xs font-black bg-white/5 hover:bg-white/10 border border-white/10 text-purple-300 transition-all"
+              >
+                {playbackSpeed}x
+              </button>
+
+              {/* Download toggle */}
+              <button
+                onClick={() => toggleOfflineDownload(selectedModule?.id)}
+                className={`p-3 rounded-2xl border transition-all ${
+                  isDownloaded ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-white/5 text-slate-300 border-white/5 hover:bg-white/10'
+                }`}
+                title={isDownloaded ? "Saved Offline" : "Save Offline"}
+              >
+                {isDownloaded ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {/* Completion CTA */}
+            <button
+              onClick={handleManualComplete}
+              disabled={currentProgress.isCompleted}
+              className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl font-bold text-xs transition-all shadow-lg ${
+                currentProgress.isCompleted
+                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-default'
+                  : 'bg-white/10 hover:bg-white/20 text-white border border-white/15 shadow-purple-900/20'
+              }`}
+            >
+              {currentProgress.isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <Award className="w-4 h-4" />}
+              <span>{currentProgress.isCompleted ? 'Briefing Completed (+XP Claimed)' : 'Mark Briefing Complete'}</span>
+            </button>
+
+          </div>
+        </div>
+
+        {/* RIGHT SIDE: 7-PILLARS PLAYLIST DRAWER */}
+        <div className="w-full lg:w-96 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#080B15]/90 flex flex-col shrink-0">
+          
+          {/* Search & Domain Filter */}
+          <div className="p-4 border-b border-white/[0.06] space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-theme-muted" />
+              <input
+                type="text"
+                placeholder="Search podcasts..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 transition-colors"
+              />
+            </div>
+
+            {/* Domain & Dual filter pill slider */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              <button
+                onClick={() => { setSelectedDomain('all'); setFilterType('all'); }}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+                  selectedDomain === 'all' && filterType === 'all' ? 'bg-purple-600 text-white shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
+              >
+                All ({modules.length})
+              </button>
+              <button
+                onClick={() => setFilterType(filterType === 'dual' ? 'all' : 'dual')}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all flex items-center gap-1 ${
+                  filterType === 'dual' ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md' : 'bg-purple-500/10 text-purple-300 border border-purple-500/20 hover:bg-purple-500/20'
+                }`}
+              >
+                <Zap className="w-2.5 h-2.5 text-amber-300" />
+                <span>Dual Podcasts ({modules.filter(m => m.hasDualPodcast).length})</span>
+              </button>
+              {curriculum.map(d => (
+                <button
+                  key={d.id}
+                  onClick={() => { setSelectedDomain(d.id); setFilterType('all'); }}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+                    selectedDomain === d.id && filterType === 'all' ? 'bg-purple-600 text-white shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {d.title.split(' ')[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Playlist Scroll */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-theme-muted px-2 py-1">
+              Audio Briefings ({playlist.length})
+            </p>
+
+            {playlist.map((mod) => {
+              const isSelected = selectedModule?.id === mod.id;
+              const isDone = progressMap[mod.id]?.isCompleted;
+              const pct = progressMap[mod.id]?.progressPercent || 0;
+
+              return (
+                <div
+                  key={mod.id}
+                  onClick={() => {
+                    setSelectedModule(mod);
+                    openModule(mod, 'podcast');
+                  }}
+                  className={`p-3 rounded-2xl cursor-pointer transition-all border flex items-center gap-3 group ${
+                    isSelected
+                      ? 'bg-purple-600/15 border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.1)]'
+                      : 'bg-white/[0.02] hover:bg-white/[0.06] border-white/5 hover:border-white/10'
+                  }`}
+                >
+                  {/* Icon / Play indicator */}
+                  <div className={`w-11 h-11 rounded-xl shrink-0 flex items-center justify-center border transition-all ${
+                    isSelected
+                      ? 'bg-purple-600 text-white border-purple-400 shadow-md'
+                      : 'bg-white/5 border-white/10 text-purple-300 group-hover:scale-105'
+                  }`}>
+                    {isSelected && isPlaying ? (
+                      <div className="flex items-end gap-0.5 h-4">
+                        <span className="w-1 bg-white animate-bounce h-3" />
+                        <span className="w-1 bg-white animate-bounce h-4" />
+                        <span className="w-1 bg-white animate-bounce h-2" />
+                      </div>
+                    ) : (
+                      <Mic className="w-5 h-5" />
+                    )}
+                  </div>
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-purple-400/90">
+                        {mod.domainTitle || 'NCC'}
+                      </span>
+                      {mod.hasDualPodcast ? (
+                        <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-gradient-to-r from-purple-500/20 to-indigo-500/20 text-purple-200 border border-purple-500/30">
+                          ⚡ Short + 🎙️ Long
+                        </span>
+                      ) : mod.shortPodcastUrl ? (
+                        <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                          ⚡ Short Briefing
+                        </span>
+                      ) : (
+                        <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                          🎙️ Deep Dive
+                        </span>
+                      )}
+                      {isDone && (
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400 ml-auto" />
+                      )}
+                    </div>
+                    <p className={`text-xs font-bold truncate leading-snug ${isSelected ? 'text-purple-200' : 'text-slate-200'}`}>
+                      {mod.title}
+                    </p>
+                    <div className="flex items-center justify-between mt-1 text-[10px] text-theme-muted">
+                      <span>{mod.estimatedMinutes || 15}m</span>
+                      <span>{pct}%</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  );
 };
-
 export default PodcastGenerator;

@@ -2090,4 +2090,672 @@
   .print-container div {
     page-break-inside: avoid;
   }
-}
+}
+
+/* ======================================================
+   APEX COMMAND DESIGN SYSTEM — Cadet Forge PRD v1.0
+   "Luxury military precision meets modern soft-tech elegance"
+   Deep Command Navy × Accent Gold × Teal Progress
+   ====================================================== */
+
+/* ═══ APEX COMMAND THEME VARIABLES ═══ */
+:root {
+  /* Apex Command colour palette (Cadet Forge PRD §4.1) */
+  --apex-bg:        11, 18, 32;       /* #0B1220 Deep Command Navy */
+  --apex-surface:   20, 28, 43;       /* #141C2B Elevated surfaces */
+  --apex-surface2:  26, 36, 56;       /* #1A2438 Cards */
+  --apex-gold:      201, 162, 39;     /* #C9A227 Accent Gold */
+  --apex-gold-light:227, 194, 128;    /* lighter gold */
+  --apex-teal:      45, 212, 168;     /* #2DD4A8 Success/progress */
+  --apex-text:      244, 247, 250;    /* #F4F7FA Primary text */
+  --apex-muted:     148, 163, 184;    /* #94A3B8 Secondary text */
+  --apex-border:    30, 41, 59;       /* #1E293B */
+  --apex-danger:    225, 29, 72;      /* #E11D48 */
+}
+
+/* ═══ APEX COMMAND CARD BASE ═══ */
+.apex-card {
+  background: rgba(var(--apex-surface), 0.85);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(var(--apex-gold), 0.08);
+  border-radius: 20px;
+  box-shadow:
+    0 4px 24px -4px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apex-card:hover {
+  border-color: rgba(var(--apex-gold), 0.18);
+  box-shadow:
+    0 8px 40px -8px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(var(--apex-gold), 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translateY(-2px);
+}
+
+/* ═══ GOLD GLOW BORDER (for hero elements) ═══ */
+.gold-glow-border {
+  position: relative;
+  overflow: hidden;
+}
+.gold-glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg,
+    rgba(201, 162, 39, 0.5) 0%,
+    transparent 40%,
+    transparent 60%,
+    rgba(45, 212, 168, 0.3) 100%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.gold-glow-border:hover::before {
+  opacity: 1;
+}
+
+/* ═══ GOLD ACCENT TEXT ═══ */
+.text-apex-gold {
+  color: rgb(var(--apex-gold));
+}
+.text-apex-teal {
+  color: rgb(var(--apex-teal));
+}
+.text-apex-muted {
+  color: rgb(var(--apex-muted));
+}
+
+/* ═══ GRADIENT GOLD TEXT ═══ */
+.gradient-gold-text {
+  background: linear-gradient(135deg, #C9A227 0%, #E3C280 50%, #C9A227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ═══ APEX BUTTON GOLD ═══ */
+.btn-apex-gold {
+  background: linear-gradient(135deg, #C9A227, #E3C280);
+  color: #0B1220;
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 0 20px rgba(201, 162, 39, 0.3), 0 4px 12px rgba(0,0,0,0.3);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-apex-gold:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 0 40px rgba(201, 162, 39, 0.5), 0 8px 24px rgba(0,0,0,0.4);
+}
+.btn-apex-gold:active {
+  transform: scale(0.97);
+}
+
+/* ═══ PROGRESS RING SVG UTILITY ═══ */
+.progress-ring-track {
+  stroke: rgba(var(--apex-border), 0.8);
+  fill: none;
+}
+.progress-ring-fill {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
+
+/* ═══ DOMAIN MASTERY SEGMENT ANIMATION ═══ */
+@keyframes apex-fill-bar {
+  from { width: 0%; }
+  to   { width: var(--target-w); }
+}
+.animate-fill-bar {
+  animation: apex-fill-bar 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ═══ AMBIENT PARTICLE SYSTEM ═══ */
+@keyframes apex-particle-float {
+  0%   { transform: translateY(0px) translateX(0px) scale(1);   opacity: 0.4; }
+  33%  { transform: translateY(-18px) translateX(8px) scale(1.1); opacity: 0.7; }
+  66%  { transform: translateY(-8px) translateX(-12px) scale(0.9); opacity: 0.5; }
+  100% { transform: translateY(0px) translateX(0px) scale(1);   opacity: 0.4; }
+}
+.apex-particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: apex-particle-float linear infinite;
+}
+
+/* ═══ GOLD PULSE (for live indicators) ═══ */
+@keyframes apex-gold-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.5); }
+  70%  { box-shadow: 0 0 0 8px rgba(201, 162, 39, 0);  }
+  100% { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0);    }
+}
+.apex-gold-pulse {
+  animation: apex-gold-pulse 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+}
+
+/* ═══ TEAL PULSE (for progress/success) ═══ */
+@keyframes apex-teal-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(45, 212, 168, 0.5); }
+  70%  { box-shadow: 0 0 0 8px rgba(45, 212, 168, 0);  }
+  100% { box-shadow: 0 0 0 0 rgba(45, 212, 168, 0);    }
+}
+.apex-teal-pulse {
+  animation: apex-teal-pulse 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+}
+
+/* ═══ RANK BADGE GLOW ═══ */
+@keyframes rank-badge-rotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.rank-badge-glow {
+  position: relative;
+}
+.rank-badge-glow::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(201, 162, 39, 0.6) 60deg,
+    transparent 120deg,
+    rgba(45, 212, 168, 0.4) 180deg,
+    transparent 240deg,
+    rgba(201, 162, 39, 0.6) 300deg,
+    transparent 360deg
+  );
+  animation: rank-badge-rotate 4s linear infinite;
+  z-index: -1;
+}
+
+/* ═══ SKELETON LOADER ═══ */
+@keyframes apex-skeleton-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.apex-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--apex-surface2), 0.8) 0px,
+    rgba(var(--apex-surface2), 0.4) 40px,
+    rgba(var(--apex-surface2), 0.8) 80px
+  );
+  background-size: 400px 100%;
+  animation: apex-skeleton-shimmer 1.4s ease infinite;
+  border-radius: 8px;
+}
+
+/* ═══ CARD LIFT HOVER ═══ */
+.apex-card-lift {
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.apex-card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 60px -15px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(var(--apex-gold), 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* ═══ HERO AMBIENT GRADIENT ═══ */
+.apex-hero-gradient {
+  background: linear-gradient(
+    135deg,
+    rgba(11, 18, 32, 0.95) 0%,
+    rgba(20, 28, 43, 0.9) 40%,
+    rgba(26, 36, 56, 0.8) 100%
+  );
+  position: relative;
+  overflow: hidden;
+}
+.apex-hero-gradient::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 60%;
+  height: 200%;
+  background: radial-gradient(ellipse, rgba(201, 162, 39, 0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.apex-hero-gradient::after {
+  content: '';
+  position: absolute;
+  bottom: -30%;
+  left: -10%;
+  width: 50%;
+  height: 150%;
+  background: radial-gradient(ellipse, rgba(45, 212, 168, 0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ═══ WELLBEING MOOD BUTTON ═══ */
+.apex-mood-btn {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(var(--apex-border), 0.8);
+  background: rgba(var(--apex-surface2), 0.6);
+  border-radius: 16px;
+}
+.apex-mood-btn:hover {
+  transform: translateY(-3px) scale(1.08);
+  border-color: rgba(var(--apex-gold), 0.3);
+  background: rgba(var(--apex-gold), 0.08);
+  box-shadow: 0 8px 24px -6px rgba(201, 162, 39, 0.2);
+}
+.apex-mood-btn:active {
+  transform: scale(0.95);
+}
+.apex-mood-btn.selected {
+  border-color: rgba(var(--apex-gold), 0.5);
+  background: rgba(var(--apex-gold), 0.12);
+  box-shadow: 0 0 20px rgba(201, 162, 39, 0.2);
+}
+
+/* ═══ DOMAIN PILLAR CHIP ═══ */
+.apex-domain-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--apex-border), 0.8);
+  background: rgba(var(--apex-surface2), 0.5);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+.apex-domain-chip:hover {
+  border-color: rgba(var(--apex-gold), 0.3);
+  transform: translateY(-2px);
+}
+.apex-domain-chip.completed {
+  border-color: rgba(var(--apex-teal), 0.3);
+  background: rgba(var(--apex-teal), 0.05);
+}
+
+/* ═══ CONTENT TYPE BADGE ═══ */
+.badge-note    { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.2); }
+.badge-podcast { background: rgba(249, 115, 22, 0.12); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.2); }
+.badge-video   { background: rgba(239, 68, 68, 0.12);  color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+.badge-quiz    { background: rgba(45, 212, 168, 0.1);  color: rgb(var(--apex-teal)); border: 1px solid rgba(45, 212, 168, 0.2); }
+
+/* ═══ LEADERBOARD RANK ═══ */
+.rank-1 { background: linear-gradient(135deg, #C9A227, #FFD700); }
+.rank-2 { background: linear-gradient(135deg, #9CA3AF, #C0C0C0); }
+.rank-3 { background: linear-gradient(135deg, #B45309, #CD7F32); }
+
+@keyframes rank-celebrate {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(1.3) rotate(-5deg); }
+  50%  { transform: scale(1.2) rotate(5deg); }
+  75%  { transform: scale(1.1) rotate(-3deg); }
+  100% { transform: scale(1); }
+}
+.animate-rank-celebrate {
+  animation: rank-celebrate 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ═══ SCORE SPARKLINE ANIMATION ═══ */
+@keyframes sparkline-draw {
+  from { stroke-dashoffset: 200; }
+  to   { stroke-dashoffset: 0; }
+}
+.sparkline-path {
+  stroke-dasharray: 200;
+  stroke-dashoffset: 200;
+  animation: sparkline-draw 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ═══ QUICK ACTION CARD ═══ */
+.apex-quick-action {
+  background: rgba(var(--apex-surface2), 0.6);
+  border: 1px solid rgba(var(--apex-border), 0.8);
+  border-radius: 16px;
+  padding: 14px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+}
+.apex-quick-action::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(var(--apex-gold), 0.04), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.apex-quick-action:hover {
+  border-color: rgba(var(--apex-gold), 0.2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.4);
+}
+.apex-quick-action:hover::before {
+  opacity: 1;
+}
+.apex-quick-action:active {
+  transform: scale(0.97);
+}
+
+/* ═══ CONTINUE LEARNING CARD ═══ */
+.apex-learn-card {
+  background: rgba(var(--apex-surface), 0.9);
+  border: 1px solid rgba(var(--apex-border), 0.8);
+  border-radius: 20px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+.apex-learn-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #C9A227, #2DD4A8);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.apex-learn-card:hover {
+  border-color: rgba(var(--apex-gold), 0.25);
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.5);
+}
+.apex-learn-card:hover::after {
+  transform: scaleX(1);
+}
+
+/* ═══ WELLBEING SUCCESS BANNER ═══ */
+@keyframes apex-success-pop {
+  0%   { transform: scale(0.8); opacity: 0; }
+  60%  { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.apex-success-pop {
+  animation: apex-success-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ═══ WEEKLY ACTIVITY BAR ═══ */
+.apex-activity-bar {
+  background: rgba(var(--apex-surface2), 0.8);
+  border-radius: 6px 6px 0 0;
+  transition: height 1s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+.apex-activity-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(201, 162, 39, 0.8) 0%, rgba(201, 162, 39, 0.4) 100%);
+}
+
+/* ═══ STREAK BADGE ═══ */
+@keyframes flame-flicker {
+  0%   { transform: scaleX(1)   scaleY(1);    opacity: 0.9; }
+  33%  { transform: scaleX(0.92) scaleY(1.06); opacity: 1; }
+  66%  { transform: scaleX(1.05) scaleY(0.95); opacity: 0.85; }
+  100% { transform: scaleX(1)   scaleY(1);    opacity: 0.9; }
+}
+.animate-flame {
+  animation: flame-flicker 1.5s ease-in-out infinite;
+}
+
+/* ═══ FLOATING COMMAND PALETTE HINT ═══ */
+.apex-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(var(--apex-surface2), 0.8);
+  border: 1px solid rgba(var(--apex-border), 0.8);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgb(var(--apex-muted));
+  letter-spacing: 0.05em;
+}
+
+/* ═══ TAG / CHIP ═══ */
+.apex-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.apex-chip-gold {
+  background: rgba(var(--apex-gold), 0.1);
+  color: rgb(var(--apex-gold));
+  border-color: rgba(var(--apex-gold), 0.25);
+}
+.apex-chip-gold:hover {
+  background: rgba(var(--apex-gold), 0.18);
+}
+.apex-chip-teal {
+  background: rgba(var(--apex-teal), 0.1);
+  color: rgb(var(--apex-teal));
+  border-color: rgba(var(--apex-teal), 0.25);
+}
+.apex-chip-muted {
+  background: rgba(var(--apex-muted), 0.08);
+  color: rgb(var(--apex-muted));
+  border-color: rgba(var(--apex-muted), 0.15);
+}
+
+/* ═══ CONTENT LIBRARY FILTER CHIP (ACTIVE) ═══ */
+.apex-filter-chip-active {
+  background: linear-gradient(135deg, rgba(201, 162, 39, 0.2), rgba(45, 212, 168, 0.1));
+  color: rgb(var(--apex-gold));
+  border-color: rgba(var(--apex-gold), 0.4);
+  box-shadow: 0 0 12px rgba(201, 162, 39, 0.15);
+}
+
+/* ═══ PROGRESS RING WRAPPER ═══ */
+.apex-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.apex-ring-wrap svg {
+  transform: rotate(-90deg);
+}
+
+/* ═══ CONTENT CARD GRID HOVER ═══ */
+.apex-content-card {
+  background: rgba(var(--apex-surface), 0.85);
+  border: 1px solid rgba(var(--apex-border), 0.8);
+  border-radius: 20px;
+  overflow: hidden;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  position: relative;
+}
+.apex-content-card:hover {
+  border-color: rgba(var(--apex-gold), 0.2);
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 48px -12px rgba(0, 0, 0, 0.5),
+    0 0 1px rgba(var(--apex-gold), 0.1);
+}
+.apex-content-card-thumbnail {
+  aspect-ratio: 16/9;
+  background: rgba(var(--apex-surface2), 0.8);
+  position: relative;
+  overflow: hidden;
+}
+
+/* ═══ OFFLINE BADGE ═══ */
+.apex-offline-badge {
+  background: rgba(45, 212, 168, 0.12);
+  color: rgb(var(--apex-teal));
+  border: 1px solid rgba(45, 212, 168, 0.2);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ═══ DIFFICULTY BADGE ═══ */
+.difficulty-basic        { color: #60a5fa; background: rgba(96,165,250,0.1); border: 1px solid rgba(96,165,250,0.2); }
+.difficulty-intermediate { color: #fbbf24; background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.2); }
+.difficulty-advanced     { color: #f87171; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); }
+.difficulty-badge {
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ═══ SIDEBAR APEX UPGRADE ═══ */
+.apex-nav-item {
+  border-radius: 14px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  color: rgb(var(--apex-muted));
+}
+.apex-nav-item:hover {
+  background: rgba(var(--apex-gold), 0.06);
+  border-color: rgba(var(--apex-gold), 0.1);
+  color: rgb(var(--apex-text));
+}
+.apex-nav-item.active {
+  background: linear-gradient(135deg, rgba(var(--apex-gold), 0.12), rgba(45, 212, 168, 0.04));
+  border-color: rgba(var(--apex-gold), 0.2);
+  color: rgb(var(--apex-gold));
+  box-shadow: 0 0 0 1px rgba(var(--apex-gold), 0.1) inset;
+}
+.apex-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  background: linear-gradient(180deg, #C9A227, #2DD4A8);
+  border-radius: 0 2px 2px 0;
+}
+
+/* ═══ ANIMATED COUNTER ═══ */
+@keyframes apex-count-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.apex-count-up {
+  animation: apex-count-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ═══ XP BAR ═══ */
+.apex-xp-bar {
+  height: 6px;
+  border-radius: 100px;
+  background: rgba(var(--apex-border), 0.8);
+  overflow: hidden;
+  position: relative;
+}
+.apex-xp-fill {
+  height: 100%;
+  border-radius: 100px;
+  background: linear-gradient(90deg, #C9A227, #2DD4A8);
+  box-shadow: 0 0 8px rgba(201, 162, 39, 0.4);
+  transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+.apex-xp-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 40px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: apex-skeleton-shimmer 2s ease infinite;
+}
+
+/* ═══ HERO AMBIENT ORBS ═══ */
+.apex-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(60px);
+  opacity: 0.5;
+  animation: apex-particle-float ease-in-out infinite;
+}
+.apex-orb-gold {
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.4), transparent 70%);
+}
+.apex-orb-teal {
+  background: radial-gradient(circle, rgba(45, 212, 168, 0.3), transparent 70%);
+}
+.apex-orb-indigo {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.25), transparent 70%);
+}
+
+/* ═══ CO DASHBOARD LIVE PULSE ═══ */
+@keyframes apex-co-pulse {
+  0%   { transform: scale(1); opacity: 1; }
+  50%  { transform: scale(1.05); opacity: 0.8; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.co-live-pulse {
+  animation: apex-co-pulse 2s ease-in-out infinite;
+}
+
+/* ═══ IMMERSIVE NOTE READER ═══ */
+.apex-note-content {
+  font-family: 'Inter', 'Geist Sans', system-ui, sans-serif;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: rgb(var(--apex-text));
+  max-width: 68ch;
+}
+.apex-note-content h1 { font-size: 24px; font-weight: 700; margin-bottom: 12px; color: rgb(var(--apex-text)); }
+.apex-note-content h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: rgb(var(--apex-gold)); }
+.apex-note-content h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.apex-note-content p  { margin-bottom: 12px; }
+.apex-note-content img { border-radius: 12px; max-width: 100%; box-shadow: 0 4px 24px rgba(0,0,0,0.3); margin: 12px 0; }
+.apex-note-content a   { color: rgb(var(--apex-gold)); text-decoration: underline; }
+.apex-note-content code { font-family: 'JetBrains Mono', monospace; background: rgba(var(--apex-surface2),0.8); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+.apex-note-content blockquote { border-left: 3px solid rgba(var(--apex-gold),0.5); padding: 8px 16px; background: rgba(var(--apex-gold),0.05); border-radius: 0 8px 8px 0; margin: 12px 0; }
+
+/* ═══ RESPONSIVE APEX GRID ═══ */
+@media (max-width: 768px) {
+  .apex-card  { border-radius: 16px; }
+  .apex-quick-action { border-radius: 14px; padding: 12px; }
+}
+

@@ -1,0 +1,534 @@
+{
+  "version": "1.0",
+  "domains": [
+    {
+      "id": "drill",
+      "title": "Drill & Turnout",
+      "order": 1,
+      "chapters": [
+        {
+          "id": "basic_foot_drill",
+          "title": "Basic Foot Drill",
+          "order": 1,
+          "modules": [
+            {
+              "id": "drill_foot_drill",
+              "title": "Foot Drill & Engine of Discipline",
+              "difficulty": "basic",
+              "pointsValue": 20,
+              "estimatedMinutes": 15,
+              "tags": [
+                "drill",
+                "foot drill",
+                "discipline",
+                "savdhan",
+                "vishram",
+                "marching"
+              ],
+              "note": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 1/NCC_Subject_1_Foot_Drill_v2.pdf",
+              "podcast": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 1/Why_Military_Marching_Is_Pure_Geometry.m4a",
+              "video": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 1/Engine_of_Discipline.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        },
+        {
+          "id": "ceremonial_drill",
+          "title": "Arms & Ceremonial Drill",
+          "order": 2,
+          "modules": [
+            {
+              "id": "drill_arms_ceremonial",
+              "title": "Arms & Ceremonial Drill",
+              "difficulty": "intermediate",
+              "pointsValue": 25,
+              "estimatedMinutes": 18,
+              "tags": [
+                "drill",
+                "arms drill",
+                "ceremonial",
+                "guard of honour",
+                "shok shastra"
+              ],
+              "note": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 2/NCC_Subject_2_Arms_and_Ceremonial_Drill_v2.pdf",
+              "podcast": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 2/The_Math_Behind_Military_Ceremonial_Drill.m4a",
+              "video": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 2/Arms___Ceremonial_Drill.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "map_reading",
+      "title": "Map Reading & Field Craft",
+      "order": 2,
+      "chapters": [
+        {
+          "id": "map_basics",
+          "title": "Map Reading & Navigation",
+          "order": 1,
+          "modules": [
+            {
+              "id": "map_reading_masterclass",
+              "title": "Map Reading Masterclass & Grid Systems",
+              "difficulty": "basic",
+              "pointsValue": 20,
+              "estimatedMinutes": 16,
+              "tags": [
+                "map reading",
+                "grid reference",
+                "conventional signs",
+                "scale",
+                "contour"
+              ],
+              "note": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 4/NCC_Subject4_Ultimate_Master_Guide-v2.pdf",
+              "podcast": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 4/How_to_Read_Maps_Without_GPS.m4a",
+              "video": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 4/Map_Reading_Masterclass.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "map_navigation_norths",
+              "title": "The Three Norths & Compass Bearings",
+              "difficulty": "intermediate",
+              "pointsValue": 25,
+              "estimatedMinutes": 20,
+              "tags": [
+                "navigation",
+                "true north",
+                "magnetic north",
+                "grid north",
+                "prismatic compass",
+                "service protractor"
+              ],
+              "note": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 5/NCC_Subject5_Ultimate_Master_Guide-v2.pdf",
+              "podcast": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 5/Calculating_Truth_from_Three_Different_Norths.m4a",
+              "video": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 5/Indian_Armed_Forces.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        },
+        {
+          "id": "field_craft",
+          "title": "Field Craft & Battle Craft",
+          "order": 2,
+          "modules": [
+            {
+              "id": "field_craft_tactics",
+              "title": "Field Craft & Battle Craft Tactics",
+              "difficulty": "advanced",
+              "pointsValue": 30,
+              "estimatedMinutes": 22,
+              "tags": [
+                "field craft",
+                "battle craft",
+                "camouflage",
+                "concealment",
+                "section formation",
+                "fire and movement"
+              ],
+              "note": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 2/NCC_Subject2_Ultimate_Master_Guide-v2.pdf",
+              "podcast": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 2/The_Science_of_Battlefield_Invisibility.m4a",
+              "video": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 2/Infantry_Tactics___Survival.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon_training",
+      "title": "Weapon Training & Safety",
+      "order": 3,
+      "chapters": [
+        {
+          "id": "weapon_handling",
+          "title": "Weapon Handling & Range Discipline",
+          "order": 1,
+          "modules": [
+            {
+              "id": "weapon_training_mastery",
+              "title": "Weapon Training, Rifle .22 & Safety Protocols",
+              "difficulty": "intermediate",
+              "pointsValue": 25,
+              "estimatedMinutes": 20,
+              "tags": [
+                "weapon training",
+                ".22 rifle",
+                "7.62mm SLR",
+                "stripping",
+                "assembling",
+                "safety precautions",
+                "range rules"
+              ],
+              "note": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 3/NCC_Subject_3_Weapon_Training_v2.pdf",
+              "podcast": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 3/Cadet_.m4a",
+              "video": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 3/Weapon_Training.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "first_aid",
+      "title": "First Aid & Health",
+      "order": 4,
+      "chapters": [
+        {
+          "id": "life_saving_health",
+          "title": "Life Saving & Camp Hygiene",
+          "order": 1,
+          "modules": [
+            {
+              "id": "first_aid_wellness",
+              "title": "First Aid Protocols, CPR & Mind-Body Wellness",
+              "difficulty": "basic",
+              "pointsValue": 20,
+              "estimatedMinutes": 15,
+              "tags": [
+                "first aid",
+                "CPR",
+                "fracture",
+                "bleeding",
+                "heat stroke",
+                "mental wellness",
+                "camp hygiene"
+              ],
+              "note": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 6/Module_6_Physical_and_Mental_Wellness_Notes-v2.pdf",
+              "podcast": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 6/Ancient_Indian_Surgery_Meets_Modern_CPR.m4a",
+              "video": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 6/Physical___Mental_Wellness.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leadership",
+      "title": "Leadership & Soft Skills",
+      "order": 5,
+      "chapters": [
+        {
+          "id": "ethics_values",
+          "title": "Character, Ethics & Values",
+          "order": 1,
+          "modules": [
+            {
+              "id": "morals_ethics_integrity",
+              "title": "Character Mechanics: Morals, Ethics & Integrity",
+              "difficulty": "basic",
+              "pointsValue": 15,
+              "estimatedMinutes": 12,
+              "tags": [
+                "ethics",
+                "morals",
+                "integrity",
+                "character",
+                "values"
+              ],
+              "note": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 1/Module_1_Morals_and_Ethics_Notes-v2.pdf",
+              "podcast": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 1/The_Difference_Between_Morals,_Ethics,_and_Integrity.m4a",
+              "video": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 1/Character_Mechanics.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        },
+        {
+          "id": "leadership_traits",
+          "title": "Leadership Traits & Military Cyber",
+          "order": 2,
+          "modules": [
+            {
+              "id": "anatomy_of_a_leader",
+              "title": "Anatomy of a Leader & Personality Development",
+              "difficulty": "intermediate",
+              "pointsValue": 20,
+              "estimatedMinutes": 18,
+              "tags": [
+                "leadership",
+                "personality development",
+                "decision making",
+                "communication",
+                "team building"
+              ],
+              "note": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 2/Module_2_Personality_Development_Leadership_Notes-v2.pdf",
+              "podcast": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 2/Military_Cadet_Blueprint_for_Everyday_Leadership.m4a",
+              "video": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 2/Anatomy_of_a_Leader.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "cyber_science_opsec",
+              "title": "Cyber Science & Military OPSEC Briefing",
+              "difficulty": "intermediate",
+              "pointsValue": 25,
+              "estimatedMinutes": 16,
+              "tags": [
+                "cyber security",
+                "OPSEC",
+                "phishing",
+                "smartphone security",
+                "information hygiene"
+              ],
+              "note": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 3/Module_3_Cyber_Science_Notes-v2.pdf",
+              "podcast": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 3/From_Stuxnet_to_Smartphone_Cyber_Security.m4a",
+              "video": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 3/Cyber___OPSEC_Briefing.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        },
+        {
+          "id": "career_innovation",
+          "title": "Armed Forces Career & Innovation",
+          "order": 3,
+          "modules": [
+            {
+              "id": "ssb_armed_forces_selection",
+              "title": "Armed Forces Career & SSB Selection Blueprint",
+              "difficulty": "advanced",
+              "pointsValue": 30,
+              "estimatedMinutes": 25,
+              "tags": [
+                "SSB",
+                "career counselling",
+                "officer like qualities",
+                "OLQs",
+                "psychology test",
+                "GTO"
+              ],
+              "note": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 4/Module_4_Career_Counselling_Notes-v2.pdf",
+              "podcast": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 4/How_India_Selects_Its_Military_Officers.m4a",
+              "video": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 4/Armed_Forces_Selection.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "scamper_innovation",
+              "title": "Innovation Concept: SCAMPER to Space Defense",
+              "difficulty": "advanced",
+              "pointsValue": 25,
+              "estimatedMinutes": 18,
+              "tags": [
+                "innovation",
+                "SCAMPER",
+                "creative thinking",
+                "military technology",
+                "problem solving"
+              ],
+              "note": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 5/Module_5_Innovation_Concept_Notes-v2.pdf",
+              "podcast": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 5/How_Extreme_Constraints_Drive_Innovation.m4a",
+              "video": "/content-media/LIFE SKILLS/NCC LIFE SKILLS MODULE 5/Innovation__SCAMPER_to_Space.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ncc_org",
+      "title": "NCC Organisation & Rules",
+      "order": 6,
+      "chapters": [
+        {
+          "id": "org_heritage",
+          "title": "Organisation & National Integration",
+          "order": 1,
+          "modules": [
+            {
+              "id": "ncc_building_blocks",
+              "title": "NCC Building Blocks: Aims, Structure & Motto",
+              "difficulty": "basic",
+              "pointsValue": 15,
+              "estimatedMinutes": 12,
+              "tags": [
+                "NCC history",
+                "ranks",
+                "motto",
+                "unity and discipline",
+                "directorates"
+              ],
+              "note": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 1/ncc_module1_building_blocks.pdf",
+              "podcast": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 1/Inside_India_s_National_Cadet_Corps.m4a",
+              "video": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 1/NCC_Building_Blocks.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "national_integration",
+              "title": "National Integration & Defense of Diversity",
+              "difficulty": "basic",
+              "pointsValue": 15,
+              "estimatedMinutes": 14,
+              "tags": [
+                "national integration",
+                "cultural diversity",
+                "unity",
+                "national festivals"
+              ],
+              "note": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 2/ncc_module2_national_integration.pdf",
+              "podcast": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 2/How_India_Defends_Its_Diversity.m4a",
+              "video": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 2/Integration___Security.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        },
+        {
+          "id": "civic_operations",
+          "title": "Disaster Response & Border Security",
+          "order": 2,
+          "modules": [
+            {
+              "id": "disaster_management_triage",
+              "title": "Disaster Management & Survival Protocols",
+              "difficulty": "intermediate",
+              "pointsValue": 20,
+              "estimatedMinutes": 16,
+              "tags": [
+                "disaster management",
+                "NDRF",
+                "floods",
+                "earthquakes",
+                "triage",
+                "evacuation"
+              ],
+              "note": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 3/ncc_module3_disaster_management.pdf",
+              "podcast": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 3/Disaster_Triage_and_Survival_Protocols.m4a",
+              "video": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 3/From_Chaos_to_Control.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "social_service_development",
+              "title": "Social Service & Socio-Legal Frameworks",
+              "difficulty": "intermediate",
+              "pointsValue": 20,
+              "estimatedMinutes": 15,
+              "tags": [
+                "social service",
+                "blood donation",
+                "Puneet Sagar Abhiyan",
+                "legal literacy",
+                "community"
+              ],
+              "note": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 4/ncc_module4_social_service.pdf",
+              "podcast": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 4/Turning_Plastic_Trash_into_National_Highways.m4a",
+              "video": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 4/The_Everyday_Superhero.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "border_management_history",
+              "title": "Border Management & Military History",
+              "difficulty": "advanced",
+              "pointsValue": 25,
+              "estimatedMinutes": 20,
+              "tags": [
+                "border management",
+                "LOC",
+                "LAC",
+                "1971 war",
+                "Kargil",
+                "Param Vir Chakra"
+              ],
+              "note": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 5/ncc_module5_border_management_and_military_history.pdf",
+              "podcast": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 5/How_India_Defends_Its_Extreme_Borders.m4a",
+              "video": "/content-media/NB WEB FINAL/NCC NB WEB MODULE 5/Border_Security___Heroes.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adventure_specialised",
+      "title": "Adventure & Specialised",
+      "order": 7,
+      "chapters": [
+        {
+          "id": "armed_strategy",
+          "title": "Armed Forces Strategy & Signals",
+          "order": 1,
+          "modules": [
+            {
+              "id": "indian_armed_forces_strategy",
+              "title": "Indian Armed Forces & Strategy Execution",
+              "difficulty": "basic",
+              "pointsValue": 20,
+              "estimatedMinutes": 18,
+              "tags": [
+                "armed forces",
+                "army",
+                "navy",
+                "air force",
+                "commands",
+                "military doctrine"
+              ],
+              "note": "/content-media/ARMES WEB FINAL/NCC ARMED WEBMODULE 1/NCC_Subject1_Ultimate_Master_Guide-v2.pdf",
+              "podcast": "/content-media/ARMES WEB FINAL/NCC ARMED WEBMODULE 1/How_the_Indian_Armed_Forces_Execute_Strategy.m4a",
+              "video": "/content-media/ARMES WEB FINAL/NCC ARMED WEBMODULE 1/Indian_Armed_Forces.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "military_communication",
+              "title": "Military Communication & Tactical Radios",
+              "difficulty": "intermediate",
+              "pointsValue": 20,
+              "estimatedMinutes": 16,
+              "tags": [
+                "military communication",
+                "radiotelephony",
+                "voice procedure",
+                "signals",
+                "cyber security"
+              ],
+              "note": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 3/NCC_Subject3_Ultimate_Master_Guide-v2.pdf",
+              "podcast": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 3/The_Deadliest_Word_on_Military_Radios.m4a",
+              "video": "/content-media/ARMES WEB FINAL/NCC ARMED WEB MODULE 3/Military_Communication.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        },
+        {
+          "id": "specialised_tech",
+          "title": "Obstacles & Drone Warfare",
+          "order": 2,
+          "modules": [
+            {
+              "id": "obstacle_course_biomechanics",
+              "title": "Military Obstacle Course & Biomechanics",
+              "difficulty": "intermediate",
+              "pointsValue": 25,
+              "estimatedMinutes": 16,
+              "tags": [
+                "obstacle course",
+                "high wall",
+                "ditch",
+                "ramp",
+                "physical training"
+              ],
+              "note": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 4/NCC_Subject_4_Obstacle_Training_v2.pdf",
+              "podcast": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 4/The_Biomechanics_of_Military_Obstacle_Courses.m4a",
+              "video": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 4/NCC_Obstacle_Training.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            },
+            {
+              "id": "drones_and_rpas",
+              "title": "Demystifying Drones & RPAS in Defense",
+              "difficulty": "advanced",
+              "pointsValue": 30,
+              "estimatedMinutes": 20,
+              "tags": [
+                "drones",
+                "RPAS",
+                "UAV",
+                "drone laws",
+                "counter-drone",
+                "aerial surveillance"
+              ],
+              "note": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 5/NCC_Subject_5_Drones_and_RPAS_v2.pdf",
+              "podcast": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 5/Why_One_Gram_Changes_Drone_Laws.m4a",
+              "video": "/content-media/TECH SKILLS/NCC TECH SKILLS MODULE 5/Demystifying_Drones.mp4",
+              "thumbnail": "/quantix_logo_1774180677556.png"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

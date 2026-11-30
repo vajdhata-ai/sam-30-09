@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { useAssistant } from '../contexts/AssistantContext';
@@ -6,6 +7,7 @@ import { usePerformance } from '../contexts/PerformanceContext';
 import { Bot, FileText, LogOut, Moon, Sun, ChevronRight, ChevronLeft, GraduationCap, FilePlus, ClipboardList, Mic, Sparkles, AuremLogo, Crown, Eye, Settings, RefreshCw, Video, Trophy, Swords, Flame, Info, Youtube, Search, BookOpen, ShieldAlert, Home } from './Icons';
 
 const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen, isCollapsed, setIsCollapsed, user, onLogin, onLogout }) => {
+    const { assignRole } = useAuth();
     const { isDark } = useTheme();
     const { tier, isPro, isDevMode, triggerUpgradeModal } = useSubscription();
     const { speak } = useAssistant();
@@ -17,21 +19,23 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
             title: "Core Training",
             items: [
                 { id: 'cadet-dashboard', label: 'Dashboard', icon: Home },
-                { id: 'cadet-handbook', label: 'Cadet Handbook', icon: BookOpen },
+                { id: 'content-library', label: 'NCC Library', icon: BookOpen },
+                { id: 'cadet-handbook', label: 'Cadet Handbook', icon: FileText },
                 { id: 'exam-prep', label: 'B & C Cert Prep', icon: Trophy },
                 { id: 'quiz-assessment', label: 'Precision Testing', icon: ClipboardList },
             ]
         },
         {
-            title: "AI Intelligence",
+            title: "Study Toolkit",
             items: [
-                { id: 'doubt-solver', label: 'Neural Query', icon: Bot },
                 { id: 'document-study', label: 'Samvada Lens', icon: Eye },
                 { id: 'podcast-generator', label: 'Audio Studio', icon: Mic },
+                { id: 'tactical-theater', label: 'Tactical Theater', icon: Video },
+                { id: 'doubt-solver', label: 'Neural Query', icon: Bot },
             ]
         },
         {
-            title: "Cadet Welfare",
+            title: "Cadet Ops",
             items: [
                 { id: 'neural-arena', label: 'Cognitive Colosseum', icon: Swords },
                 { id: 'quartermaster', label: 'Quartermaster', icon: FilePlus },
@@ -59,7 +63,7 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
             `}>
                 <div className="h-full flex flex-col rounded-[32px] transition-all duration-500 border border-white/[0.08] bg-white/[0.02] backdrop-blur-3xl shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_32px_64px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)] relative overflow-hidden">
 
-                    {/* ═══ Header / Logo ═══ */}
+                    {/* â•â•â• Header / Logo â•â•â• */}
                     <div className="p-5 pb-5 flex items-center justify-between border-b border-white/[0.04]">
                         {!isCollapsed && (
                             <div className="flex items-center gap-3.5 animate-fade-in">
@@ -89,7 +93,7 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
                         </button>
                     </div>
 
-                    {/* ═══ Gamification Widget ═══ */}
+                    {/* â•â•â• Gamification Widget â•â•â• */}
                     {!isCollapsed && (
                         <div className="px-5 pb-4">
                             <div className="bg-theme-surface/50 border border-theme-primary/10 rounded-2xl p-3 flex flex-col gap-2 relative group shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] holo-shimmer">
@@ -142,7 +146,7 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
                         </div>
                     )}
 
-                    {/* ═══ Navigation ═══ */}
+                    {/* â•â•â• Navigation â•â•â• */}
                     <nav className="flex-1 px-3 pt-2 space-y-4 overflow-y-auto custom-scrollbar">
 
                         {/* Universal Search Button */}
@@ -150,9 +154,16 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
                             onClick={() => window.dispatchEvent(new CustomEvent('open-universal-search'))}
                             className={`
                                 w-full flex items-center gap-3 p-2.5 rounded-2xl transition-all duration-300 group relative  mt-2
-                                text-theme-primary bg-theme-primary/5 hover:bg-theme-primary/10 border border-theme-primary/20
                                 ${isCollapsed ? 'justify-center px-0' : ''}
                             `}
+                            style={{
+                                color: '#C9A227',
+                                background: 'rgba(201,162,39,0.06)',
+                                border: '1px solid rgba(201,162,39,0.15)',
+                                transition: 'all 0.25s ease',
+                            }}
+                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(201,162,39,0.12)'; e.currentTarget.style.borderColor = 'rgba(201,162,39,0.25)'; }}
+                            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(201,162,39,0.06)'; e.currentTarget.style.borderColor = 'rgba(201,162,39,0.15)'; }}
                         >
                             <div className="flex-shrink-0 transition-transform duration-300 group-hover:scale-105">
                                 <Search className="w-[18px] h-[18px]" />
@@ -160,12 +171,21 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
                             {!isCollapsed && (
                                 <div className="flex-1 flex justify-between items-center">
                                     <span className="font-bold text-[13px] truncate">Universal Search</span>
-                                    <div className="hidden md:flex items-center gap-1 text-[9px] font-bold text-theme-primary/60 bg-theme-primary/10 px-1.5 py-0.5 rounded uppercase">
+                                    <div style={{
+                                        fontSize: 9, fontWeight: 900, letterSpacing: '0.08em',
+                                        padding: '2px 6px', borderRadius: 5,
+                                        background: 'rgba(201,162,39,0.12)',
+                                        border: '1px solid rgba(201,162,39,0.2)',
+                                        color: '#C9A227',
+                                    }}
+                                        className="hidden md:flex items-center gap-1"
+                                    >
                                         CTRL K
                                     </div>
                                 </div>
                             )}
                         </button>
+
 
                         {navGroups.map((group, groupIdx) => (
                             <div key={groupIdx} className="space-y-1">
@@ -194,19 +214,35 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
                                                     setIsCollapsed(true);
                                                 }
                                             }}
-                                            style={{ animationDelay: `${index * 50}ms` }}
                                             className={`
                                                 w-full flex items-center gap-3 p-2.5 rounded-2xl transition-all duration-300 group relative 
                                                 ${isActive
-                                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]'
-                                                    : 'text-theme-muted hover:text-theme-text hover:bg-white/[0.04] border border-transparent hover:border-white/[0.06] hover:shadow-[0_4px_16px_rgba(0,0,0,0.1)]'
+                                                    ? 'border border-transparent'
+                                                    : 'text-theme-muted hover:text-theme-text border border-transparent hover:border-white/[0.06] hover:shadow-[0_4px_16px_rgba(0,0,0,0.1)]'
                                                 }
                                                 ${isCollapsed ? 'justify-center px-0' : ''}
                                             `}
+                                            style={{
+                                                animationDelay: `${index * 50}ms`,
+                                                ...(isActive ? {
+                                                    background: 'linear-gradient(135deg,rgba(201,162,39,0.12),rgba(45,212,168,0.04))',
+                                                    borderColor: 'rgba(201,162,39,0.22)',
+                                                    color: '#C9A227',
+                                                    boxShadow: 'inset 0 0 0 1px rgba(201,162,39,0.08), 0 0 12px rgba(201,162,39,0.07)',
+                                                } : {})
+                                            }}
                                         >
+                                            {/* Gold left-border indicator when active */}
+                                            {isActive && !isCollapsed && (
+                                                <div style={{
+                                                    position: 'absolute', left: 0, top: '20%', bottom: '20%',
+                                                    width: 3, borderRadius: '0 2px 2px 0',
+                                                    background: 'linear-gradient(180deg,#C9A227,#2DD4A8)',
+                                                }} />
+                                            )}
                                             <div className={`
                                                 flex-shrink-0 transition-all duration-300
-                                                ${isActive ? 'scale-110 drop-shadow-[0_0_6px_rgba(var(--theme-primary),0.5)]' : 'group-hover:scale-110'}
+                                                ${isActive ? 'scale-110' : 'group-hover:scale-110'}
                                             `}>
                                                 <Icon className="w-[18px] h-[18px]" />
                                             </div>
@@ -226,7 +262,7 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
                         ))}
                     </nav>
 
-                    {/* ═══ Footer Actions ═══ */}
+                    {/* â•â•â• Footer Actions â•â•â• */}
                     <div className="p-3 space-y-1.5 border-t border-white/[0.06]">
                         {/* Settings */}
                         <button

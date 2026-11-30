@@ -1,0 +1,73 @@
+<svg width="800" height="650" viewBox="0 0 800 650" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&amp;family=Inter:wght@600;700&amp;display=swap');
+      .brand-title {
+        font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+        font-style: italic;
+        font-weight: 300;
+        font-size: 64px;
+        letter-spacing: 0.12em;
+        fill: #c9a55a;
+        text-anchor: middle;
+      }
+      .brand-tagline {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 0.42em;
+        fill: #c9a55a;
+        text-transform: uppercase;
+        text-anchor: middle;
+        opacity: 0.95;
+      }
+      .brand-subtext {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-weight: 600;
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        fill: #a1a1aa;
+        text-transform: uppercase;
+        text-anchor: middle;
+        opacity: 0.8;
+      }
+    </style>
+
+    <linearGradient id="aurem-primary-tr" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="45%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#854D0E" />
+    </linearGradient>
+
+    <linearGradient id="aurem-inner-tr" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.4" />
+    </linearGradient>
+
+    <linearGradient id="line-grad-tr" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c9a55a" stop-opacity="0" />
+      <stop offset="50%" stop-color="#c9a55a" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#c9a55a" stop-opacity="0" />
+    </linearGradient>
+
+    <filter id="aurem-glow-tr" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Insignia Group -->
+  <g transform="translate(320, 100) scale(1.6)">
+    <circle cx="50" cy="50" r="30" fill="#D4AF37" opacity="0.25" filter="blur(8px)" />
+    <path d="M50 4 C50 38 38 50 4 50 C38 50 50 62 50 96 C50 62 62 50 96 50 C62 50 50 38 50 4 Z" fill="url(#aurem-primary-tr)" filter="url(#aurem-glow-tr)" />
+    <path d="M50 18 C50 42 42 50 18 50 C42 50 50 58 50 82 C50 58 58 50 82 50 C58 50 50 42 50 18 Z" fill="url(#aurem-inner-tr)" />
+    <path d="M50 38 L62 50 L50 62 L38 50 Z" fill="#FFFFFF" opacity="0.95" filter="url(#aurem-glow-tr)" />
+    <circle cx="50" cy="50" r="45" stroke="url(#aurem-primary-tr)" stroke-width="0.75" stroke-dasharray="6 12" opacity="0.6" />
+  </g>
+
+  <!-- Brand Typography -->
+  <text x="400" y="390" class="brand-title">Samvada</text>
+  <text x="400" y="432" class="brand-tagline">UNITY AND DISCIPLINE</text>
+  <text x="400" y="460" class="brand-subtext">NATIONAL CADET CORPS</text>
+  <rect x="330" y="495" width="140" height="2" rx="1" fill="url(#line-grad-tr)" />
+</svg>

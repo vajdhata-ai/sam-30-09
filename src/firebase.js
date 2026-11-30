@@ -15,10 +15,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
-// Explicitly set persistence to local to ensure session is maintained across restarts
-setPersistence(auth, browserLocalPersistence).catch((error) => {
-    console.error("Auth persistence error:", error);
-});
+// Firebase uses browserLocalPersistence by default.
+// Removed explicit setPersistence call to prevent race conditions during initialization.
 
 export const db = getFirestore(app); // Firestore for subscription persistence
 export const googleProvider = new GoogleAuthProvider();

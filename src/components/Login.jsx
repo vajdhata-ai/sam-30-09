@@ -3,7 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme, THEMES } from '../contexts/ThemeContext';
 import { Shield, Star, Anchor, X, Map, Crosshair, ChevronRight } from './Icons';
 
-const Login = ({ onSwitchToSignup }) => {
+const Login = ({ onSwitchToSignup, onEnterAsGuest }) => {
     const [error, setError] = useState('');
     const { loginWithCredentials } = useAuth();
     const { isDark, setTheme } = useTheme();
@@ -215,6 +215,43 @@ const Login = ({ onSwitchToSignup }) => {
                                 </>
                             )}
                         </button>
+
+                        {/* Quick Demo Access Bar */}
+                        <div className="grid grid-cols-2 gap-2 mt-3 w-full">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setRole('cadet');
+                                    setRegNumber('DL22SDA100452');
+                                    setPassword('cadet123');
+                                }}
+                                className="py-2 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider text-amber-400/90 bg-amber-400/10 border border-amber-400/20 hover:bg-amber-400/20 transition-all flex items-center justify-center gap-1.5"
+                            >
+                                <span>⚡ Demo Cadet</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setRole('co');
+                                    setRegNumber('NCC-OFF-001');
+                                    setPassword('admin123');
+                                }}
+                                className="py-2 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider text-cyan-400/90 bg-cyan-400/10 border border-cyan-400/20 hover:bg-cyan-400/20 transition-all flex items-center justify-center gap-1.5"
+                            >
+                                <span>🎖️ Demo CO</span>
+                            </button>
+                        </div>
+
+                        {onEnterAsGuest && (
+                            <button
+                                type="button"
+                                onClick={onEnterAsGuest}
+                                className="w-full mt-3 py-2.5 px-3 rounded-xl text-xs font-bold text-theme-primary bg-theme-primary/10 hover:bg-theme-primary/20 border border-theme-primary/25 transition-all flex items-center justify-center gap-2"
+                            >
+                                <span>🚀 Explore Command Deck (Direct Cadet Mode)</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                        )}
                     </form>
 
                     {/* Security Notice */}

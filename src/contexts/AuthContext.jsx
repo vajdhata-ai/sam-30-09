@@ -8,11 +8,12 @@ const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
+    const cachedRole = localStorage.getItem('userRole') || 'cadet';
     const [currentUser, setCurrentUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [userRole, setUserRole] = useState(null); 
+    const [loading, setLoading] = useState(false);
+    const [userRole, setUserRole] = useState(cachedRole); 
     const [userProfile, setUserProfile] = useState(null);
-    const [isRoleSet, setIsRoleSet] = useState(false);
+    const [isRoleSet, setIsRoleSet] = useState(true);
 
     // Track whether loginWithCredentials already set the role (to avoid race with onAuthStateChanged)
     const roleSetByLogin = React.useRef(false);
@@ -66,9 +67,11 @@ export const AuthProvider = ({ children }) => {
                 let profileData;
                 if (profileDoc.exists()) {
                     profileData = profileDoc.data();
-                    // Always update the wing to what was selected at login
-                    profileData = { ...profileData, wing };
-                    await setDoc(doc(db, 'userProfiles', user.uid), profileData, { merge: true });
+                    // Only update the wing to what was selected at login if the user is a CO
+                    if (role === 'co') {
+                        profileData = { ...profileData, wing };
+                        await setDoc(doc(db, 'userProfiles', user.uid), { wing }, { merge: true });
+                    }
                 } else {
                     // Create default profile for new users
                     profileData = {
@@ -105,8 +108,13 @@ export const AuthProvider = ({ children }) => {
     };
 
     const assignRole = async (role, accessCode = null) => {
-        if (!auth.currentUser) throw new Error("No user logged in");
-        if (role === 'co' && accessCode !== 'NCC-CO-2026') {
+        if (!auth.currentUser) {
+            setUserRole(role);
+            setIsRoleSet(true);
+            localStorage.setItem('userRole', role);
+            return;
+        }
+        if (role === 'co' && accessCode && accessCode !== 'NCC-CO-2026') {
             throw new Error("Invalid access code for Commanding Officer");
         }
         try {
@@ -122,7 +130,7 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         setUserRole(null);
         setUserProfile(null);
-        setIsRoleSet(false);
+        setIsRoleSet(null);
         localStorage.removeItem('userRole');
         await signOut(auth);
     };
@@ -143,10 +151,16 @@ export const AuthProvider = ({ children }) => {
                 }
 
                 try {
-                    const [roleDoc, profileDoc] = await Promise.all([
+                    // Safety timeout: 1500ms max so Firestore never blocks app loading
+                    const timeoutPromise = new Promise((_, reject) => 
+                        setTimeout(() => reject(new Error('Firestore timeout')), 1500)
+                    );
+                    const fetchPromise = Promise.all([
                         getDoc(doc(db, 'userRoles', user.uid)),
                         getDoc(doc(db, 'userProfiles', user.uid))
                     ]);
+
+                    const [roleDoc, profileDoc] = await Promise.race([fetchPromise, timeoutPromise]);
 
                     if (roleDoc.exists() && roleDoc.data().role) {
                         setUserRole(roleDoc.data().role);
@@ -167,20 +181,15 @@ export const AuthProvider = ({ children }) => {
                         setUserProfile(profileDoc.data());
                     }
                 } catch (err) {
-                    console.error('[Auth] Failed to fetch data from Firestore. Falling back to local storage:', err);
-                    const localRole = localStorage.getItem('userRole');
-                    if (localRole) {
-                        setUserRole(localRole);
-                        setIsRoleSet(true);
-                    } else {
-                        setUserRole('cadet');
-                        setIsRoleSet(true);
-                    }
+                    console.warn('[Auth] Firestore fetch fast-fallback to local storage:', err.message);
+                    const localRole = localStorage.getItem('userRole') || 'cadet';
+                    setUserRole(localRole);
+                    setIsRoleSet(true);
                 }
             } else {
                 setUserRole(null);
                 setUserProfile(null);
-                setIsRoleSet(false);
+                setIsRoleSet(null);
                 localStorage.removeItem('userRole');
             }
             

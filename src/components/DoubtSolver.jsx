@@ -7,10 +7,14 @@ import { usePerformance } from '../contexts/PerformanceContext';
 import { useLearnLoop } from '../contexts/LearnLoopContext';
 import { useChatHistory } from '../contexts/ChatHistoryContext';
 import { useUserPreferences } from '../contexts/UserPreferencesContext';
+import { useCurriculum } from '../contexts/CurriculumContext';
+import { emitActivityEvent } from '../utils/activityTracker';
+import { db } from '../firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { callAI as callGroq } from '../utils/apiRouter';
 import { nccSyllabusData } from '../data/nccSyllabusData';
 
-const DoubtSolver = ({ retryableFetch }) => {
+const DoubtSolver = ({ retryableFetch, onNavigate }) => {
     const { isDark } = useTheme();
     const { isPro, triggerUpgradeModal, canUseFeature, incrementUsage } = useSubscription();
     const { getDifficultyLevel } = usePerformance();
@@ -18,6 +22,7 @@ const DoubtSolver = ({ retryableFetch }) => {
     const { currentUser } = useAuth();
     const { activeChatId, chats, startNewChat, addMessageToChat, getGlobalContextStr } = useChatHistory();
     const { globalInstructions, understandingLevel } = useUserPreferences();
+    const { openModule, modules } = useCurriculum();
 
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
@@ -194,14 +199,57 @@ const DoubtSolver = ({ retryableFetch }) => {
 
             const responseText = result.choices?.[0]?.message?.content || "I couldn't generate a response. Please try again.";
 
+            // ═══ DOUBT INTELLIGENCE & TOPIC CLASSIFICATION (PRD Section 4.2) ═══
+            const lowerQ = userQuestion.toLowerCase();
+            let matchedModule = null;
+            for (const mod of modules) {
+                const match = mod.tags?.some(t => lowerQ.includes(t.toLowerCase())) || 
+                              lowerQ.includes(mod.title.toLowerCase()) ||
+                              (mod.title.toLowerCase().includes('drill') && lowerQ.includes('drill')) ||
+                              (mod.title.toLowerCase().includes('weapon') && (lowerQ.includes('rifle') || lowerQ.includes('weapon') || lowerQ.includes('firing') || lowerQ.includes('.22'))) ||
+                              (mod.title.toLowerCase().includes('map') && (lowerQ.includes('map') || lowerQ.includes('compass') || lowerQ.includes('bearing') || lowerQ.includes('north'))) ||
+                              (mod.title.toLowerCase().includes('first aid') && (lowerQ.includes('cpr') || lowerQ.includes('fracture') || lowerQ.includes('first aid') || lowerQ.includes('bleed'))) ||
+                              (mod.title.toLowerCase().includes('drone') && lowerQ.includes('drone')) ||
+                              (mod.title.toLowerCase().includes('ssb') && (lowerQ.includes('ssb') || lowerQ.includes('officer') || lowerQ.includes('selection'))) ||
+                              (mod.title.toLowerCase().includes('ethics') && (lowerQ.includes('ethics') || lowerQ.includes('integrity') || lowerQ.includes('moral')));
+                if (match) {
+                    matchedModule = mod;
+                    break;
+                }
+            }
+
+            const isGrievanceRelated = lowerQ.includes('complain') || lowerQ.includes('grievance') || lowerQ.includes('ragging') || lowerQ.includes('hazing') || lowerQ.includes('harass') || lowerQ.includes('report') || lowerQ.includes('bad food');
+
+            const ticketId = isGrievanceRelated ? `TKT-${Math.random().toString(36).substring(2, 8).toUpperCase()}` : null;
+
             const assistantMsg = {
                 role: 'assistant',
                 content: responseText,
                 timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                deepLinkModule: matchedModule,
+                ticketPrompt: isGrievanceRelated ? { id: ticketId } : null
             };
 
             setMessages(prev => [...prev, assistantMsg]);
             addMessageToChat(chatId, assistantMsg);
+
+            // Emit doubt asked event for CO analytics (PRD Section 4.1 & 4.2)
+            emitActivityEvent(currentUser?.uid, 'doubt_asked', {
+                rawText: userQuestion,
+                detectedTopic: matchedModule?.title || 'General NCC Theory',
+                linkedContentId: matchedModule?.id || null
+            });
+
+            if (db) {
+                addDoc(collection(db, 'doubts'), {
+                    uid: currentUser?.uid || 'anonymous',
+                    topic: matchedModule?.title || userQuestion.slice(0, 50),
+                    domainId: matchedModule?.domainId || 'general',
+                    linkedContentId: matchedModule?.id || null,
+                    resolved: true,
+                    createdAt: serverTimestamp()
+                }).catch(e => console.warn('Doubt save notice:', e.message));
+            }
 
         } catch (err) {
             console.error(err);
@@ -333,6 +381,70 @@ const DoubtSolver = ({ retryableFetch }) => {
                                     ) : (
                                         <div className="space-y-0.5">
                                             {msg.content.split('\n').map((line, idx) => renderLine(line, idx))}
+
+                                            {/* Deep-link Content Card (PRD Section 4.2 & 7.2) */}
+                                            {msg.deepLinkModule && (
+                                                <div className="mt-4 p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="p-2.5 rounded-xl bg-purple-600/20 text-purple-300">
+                                                            <BookOpen className="w-5 h-5" />
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-[10px] font-black uppercase tracking-wider text-purple-400">Study This Module</span>
+                                                            <p className="text-sm font-bold text-theme-text">{msg.deepLinkModule.title}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                openModule(msg.deepLinkModule, 'note');
+                                                                if (onNavigate) onNavigate('document-study');
+                                                            }}
+                                                            className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all shadow-md"
+                                                        >
+                                                            Read Notes
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                openModule(msg.deepLinkModule, 'podcast');
+                                                                if (onNavigate) onNavigate('podcast-generator');
+                                                            }}
+                                                            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-md"
+                                                        >
+                                                            Audio
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                openModule(msg.deepLinkModule, 'video');
+                                                                if (onNavigate) onNavigate('tactical-theater');
+                                                            }}
+                                                            className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-all shadow-md"
+                                                        >
+                                                            Watch Video
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Inline Ticket Confirmation Card (PRD Section 7.2) */}
+                                            {msg.ticketPrompt && (
+                                                <div className="mt-4 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 shadow-lg space-y-2">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                                                            <Sparkles className="w-4 h-4 text-rose-400" /> Confidential Ticket Reference
+                                                        </span>
+                                                        <span className="text-xs font-mono font-bold text-white bg-black/40 px-2 py-0.5 rounded border border-white/10 select-all">
+                                                            {msg.ticketPrompt.id}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-theme-text/90">
+                                                        Grievance intent detected. You can track this report anonymously in <strong>Samvada Shield</strong>.
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>

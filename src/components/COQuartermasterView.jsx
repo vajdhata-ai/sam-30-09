@@ -1,13 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../firebase';
-import { collection, query, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, onSnapshot, doc, updateDoc, where } from 'firebase/firestore';
 import { Package, Clock, CheckCircle, XCircle } from './Icons';
+import { useAuth } from '../contexts/AuthContext';
 
 const COQuartermasterView = () => {
+    const { userProfile } = useAuth();
     const [requests, setRequests] = useState([]);
 
     useEffect(() => {
-        const q = query(collection(db, 'kitRequests'));
+        if (!userProfile) return; // wait until profile is loaded
+        const q = query(
+            collection(db, 'kitRequests'),
+            where('wing', '==', userProfile.wing || 'army')
+        );
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
             
@@ -23,7 +29,7 @@ const COQuartermasterView = () => {
         });
 
         return () => unsubscribe();
-    }, []);
+    }, [userProfile]);
 
     const handleUpdateStatus = async (id, newStatus) => {
         try {

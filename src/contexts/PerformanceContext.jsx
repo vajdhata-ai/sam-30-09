@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import { db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -11,6 +11,7 @@ export const PerformanceProvider = ({ children }) => {
     const { currentUser } = useAuth();
     const [performanceData, setPerformanceData] = useState([]);
     const [xp, setXp] = useState(0);
+    const [topicTimes, setTopicTimes] = useState({});
     const [isLoaded, setIsLoaded] = useState(false);
 
     useEffect(() => {
@@ -19,6 +20,7 @@ export const PerformanceProvider = ({ children }) => {
             if (!currentUser?.uid) {
                 setPerformanceData([]);
                 setXp(0);
+                setTopicTimes({});
                 setIsLoaded(true);
                 return;
             }
@@ -29,6 +31,9 @@ export const PerformanceProvider = ({ children }) => {
                 
                 const storedXp = localStorage.getItem(`aurem_xp_${currentUser.uid}`);
                 if (storedXp) setXp(parseInt(storedXp, 10));
+
+                const storedTimes = localStorage.getItem(`aurem_times_${currentUser.uid}`);
+                if (storedTimes) setTopicTimes(JSON.parse(storedTimes));
 
                 const docRef = doc(db, 'userPerformance', currentUser.uid);
                 const docSnap = await getDoc(docRef);
@@ -41,6 +46,10 @@ export const PerformanceProvider = ({ children }) => {
                     if (data.xp !== undefined) {
                         setXp(data.xp);
                         localStorage.setItem(`aurem_xp_${currentUser.uid}`, data.xp.toString());
+                    }
+                    if (data.topicTimes) {
+                        setTopicTimes(data.topicTimes);
+                        localStorage.setItem(`aurem_times_${currentUser.uid}`, JSON.stringify(data.topicTimes));
                     }
                 }
             } catch (e) {
@@ -59,9 +68,10 @@ export const PerformanceProvider = ({ children }) => {
             try {
                 localStorage.setItem(`aurem_perf_${currentUser.uid}`, JSON.stringify(performanceData));
                 localStorage.setItem(`aurem_xp_${currentUser.uid}`, xp.toString());
+                localStorage.setItem(`aurem_times_${currentUser.uid}`, JSON.stringify(topicTimes));
                 
                 const docRef = doc(db, 'userPerformance', currentUser.uid);
-                await setDoc(docRef, { performanceData, xp }, { merge: true });
+                await setDoc(docRef, { performanceData, xp, topicTimes }, { merge: true });
             } catch (e) {
                 console.error("Failed to save performance data to cloud", e);
             }
@@ -69,7 +79,7 @@ export const PerformanceProvider = ({ children }) => {
         
         const timeoutId = setTimeout(savePerformance, 1500);
         return () => clearTimeout(timeoutId);
-    }, [performanceData, xp, currentUser, isLoaded]);
+    }, [performanceData, xp, topicTimes, currentUser, isLoaded]);
 
     const addRecord = (featureId, score) => {
         const newRecord = {
@@ -112,6 +122,14 @@ export const PerformanceProvider = ({ children }) => {
         setXp(prev => prev + amount);
     };
 
+    const addTopicTime = (topic, minutes) => {
+        if (!topic || minutes <= 0) return;
+        setTopicTimes(prev => ({
+            ...prev,
+            [topic]: (prev[topic] || 0) + minutes
+        }));
+    };
+
     const getLevelInfo = () => {
         const currentLevel = Math.floor(Math.sqrt(xp / 100)) + 1;
         const xpForNextLevel = Math.pow(currentLevel, 2) * 100;
@@ -152,6 +170,8 @@ export const PerformanceProvider = ({ children }) => {
         getDifficultyLevel,
         xp,
         addXp,
+        topicTimes,
+        addTopicTime,
         getLevelInfo,
         getPerformanceData
     };

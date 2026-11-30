@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Samvada Brand Assets — Proposal High-Resolution Export</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold-primary: #D4AF37;
+      --gold-light: #FDE68A;
+      --gold-dark: #854D0E;
+      --gold-brand: #c9a55a;
+      --gold-secondary: #e3c280;
+      --dark-bg: #09090b;
+      --dark-card: #121216;
+      --text-muted: #a1a1aa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: #050508;
+      color: #fafafa;
+      font-family: 'Inter', sans-serif;
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 48px;
+    }
+
+    .header-bar {
+      text-align: center;
+      max-width: 800px;
+    }
+
+    .header-bar h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f4f4f5;
+    }
+
+    .header-bar p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .assets-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    .asset-card {
+      background: var(--dark-card);
+      border: 1px solid rgba(201, 165, 90, 0.15);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    .card-top {
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gold-secondary);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .card-badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: rgba(201, 165, 90, 0.1);
+      color: var(--gold-light);
+      border: 1px solid rgba(201, 165, 90, 0.2);
+    }
+
+    /* PREVIEW CONTAINER 1: Exact Splash Vertical Lockup (Dark) */
+    .preview-splash-dark {
+      background: #09090b;
+      position: relative;
+      padding: 70px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 460px;
+      overflow: hidden;
+    }
+
+    .grid-pattern {
+      position: absolute;
+      inset: 0;
+      opacity: 0.035;
+      background-image: 
+        linear-gradient(rgba(201, 165, 90, 0.7) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201, 165, 90, 0.7) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+    }
+
+    .ambient-glow {
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(201, 165, 90, 0.18) 0%, rgba(201, 165, 90, 0.04) 50%, transparent 75%);
+      filter: blur(20px);
+      pointer-events: none;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .logo-container {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      margin-bottom: 24px;
+      z-index: 2;
+    }
+
+    .logo-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.35));
+    }
+
+    .brand-text-container {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-weight: 300;
+      font-size: 64px;
+      line-height: 1.05;
+      letter-spacing: 0.12em;
+      color: #c9a55a;
+      text-shadow: 0 0 35px rgba(201, 165, 90, 0.45);
+      user-select: none;
+    }
+
+    .brand-tagline {
+      font-size: 13px;
+      margin-top: 12px;
+      letter-spacing: 0.42em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #c9a55a;
+      opacity: 0.95;
+    }
+
+    .brand-subtext {
+      font-size: 10.5px;
+      margin-top: 5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #a1a1aa;
+      opacity: 0.7;
+    }
+
+    .brand-accent-line {
+      margin-top: 28px;
+      width: 140px;
+      height: 2px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent, rgba(201, 165, 90, 0.85), transparent);
+    }
+
+    /* PREVIEW CONTAINER 2: Transparent Splash Vertical Lockup */
+    .preview-splash-transparent {
+      background: 
+        linear-gradient(45deg, #18181b 25%, transparent 25%), 
+        linear-gradient(-45deg, #18181b 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #18181b 75%), 
+        linear-gradient(-45deg, transparent 75%, #18181b 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #101014;
+      position: relative;
+      padding: 60px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* PREVIEW CONTAINER 3: Horizontal Lockup (Dark) */
+    .preview-horizontal-dark {
+      background: #09090b;
+      position: relative;
+      padding: 44px 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      overflow: hidden;
+    }
+
+    .preview-horizontal-dark .logo-container {
+      width: 96px;
+      height: 96px;
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .preview-horizontal-dark .brand-text-container {
+      text-align: left;
+      align-items: flex-start;
+    }
+
+    .preview-horizontal-dark .brand-title {
+      font-size: 54px;
+    }
+
+    .preview-horizontal-dark .brand-tagline {
+      font-size: 11px;
+      margin-top: 8px;
+    }
+
+    .preview-horizontal-dark .brand-subtext {
+      font-size: 9.5px;
+      margin-top: 4px;
+    }
+
+    /* PREVIEW CONTAINER 4: Formal White/Light Proposal Document Edition */
+    .preview-light-doc {
+      background: #fbf9f5;
+      position: relative;
+      padding: 50px 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+    }
+
+    .preview-light-doc .logo-container {
+      width: 90px;
+      height: 90px;
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .preview-light-doc .brand-text-container {
+      text-align: left;
+      align-items: flex-start;
+    }
+
+    .preview-light-doc .brand-title {
+      color: #936e26;
+      font-size: 54px;
+      text-shadow: none;
+    }
+
+    .preview-light-doc .brand-tagline {
+      color: #936e26;
+      opacity: 1;
+    }
+
+    .preview-light-doc .brand-subtext {
+      color: #71717a;
+      opacity: 0.9;
+    }
+
+    /* Export buttons */
+    .card-footer {
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .btn {
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--gold-light);
+      border: 1px solid rgba(201, 165, 90, 0.3);
+    }
+
+    .btn-outline:hover {
+      background: rgba(201, 165, 90, 0.1);
+      border-color: var(--gold-brand);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #D4AF37, #b88e28);
+      color: #09090b;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.25);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(212, 175, 55, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-bar">
+    <h1>Samvada — Official Proposal Identity Assets</h1>
+    <p>Exact Aurem Star Insignia & Serif Typography from Splash Screen & Favicon</p>
+  </div>
+
+  <div class="assets-grid">
+
+    <!-- 1. SPLASH PRIMARY VERTICAL LOCKUP (DARK OBSIDIAN) -->
+    <div class="asset-card">
+      <div class="card-top">
+        <span class="card-title">1. Iconic Splash Vertical Lockup (Obsidian Dark)</span>
+        <span class="card-badge">Exact Splash Screen Replica</span>
+      </div>
+      <div class="preview-splash-dark" id="export-vertical-dark">
+        <div class="grid-pattern"></div>
+        <div class="ambient-glow"></div>
+        
+        <div class="logo-container">
+          <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="aurem-primary-1" x1="10%" y1="0%" x2="90%" y2="100%">
+                <stop offset="0%" stop-color="#FDE68A" />
+                <stop offset="45%" stop-color="#D4AF37" />
+                <stop offset="100%" stop-color="#854D0E" />
+              </linearGradient>
+              <linearGradient id="aurem-inner-1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.4" />
+              </linearGradient>
+              <filter id="aurem-glow-1" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+            <circle cx="50" cy="50" r="30" fill="#D4AF37" opacity="0.18" filter="blur(8px)" />
+            <path d="M50 4 C50 38 38 50 4 50 C38 50 50 62 50 96 C50 62 62 50 96 50 C62 50 50 38 50 4 Z" fill="url(#aurem-primary-1)" filter="url(#aurem-glow-1)" />
+            <path d="M50 18 C50 42 42 50 18 50 C42 50 50 58 50 82 C50 58 58 50 82 50 C58 50 50 42 50 18 Z" fill="url(#aurem-inner-1)" />
+            <path d="M50 38 L62 50 L50 62 L38 50 Z" fill="#FFFFFF" filter="url(#aurem-glow-1)" opacity="0.95" />
+            <circle cx="50" cy="50" r="45" stroke="url(#aurem-primary-1)" stroke-width="0.75" stroke-dasharray="6 12" opacity="0.5" />
+          </svg>
+        </div>
+
+        <div class="brand-text-container">
+          <div class="brand-title">Samvada</div>
+          <div class="brand-tagline">Unity and Discipline</div>
+          <div class="brand-subtext">National Cadet Corps</div>
+          <div class="brand-accent-line"></div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <a href="/samvada-logo-vertical-dark.svg" download="samvada-logo-vertical-dark.svg" class="btn btn-outline">Download Vector SVG</a>
+        <button onclick="downloadPNG('export-vertical-dark', 'samvada-proposal-vertical-dark.png')" class="btn btn-primary">Download Ultra-HD PNG</button>
+      </div>
+    </div>
+
+    <!-- 2. EXECUTIVE HORIZONTAL LOCKUP (DARK OBSIDIAN) -->
+    <div class="asset-card">
+      <div class="card-top">
+        <span class="card-title">2. Executive Horizontal Lockup (For Proposal Covers & Slide Headers)</span>
+        <span class="card-badge">Header & Banner Format</span>
+      </div>
+      <div class="preview-horizontal-dark" id="export-horizontal-dark">
+        <div class="grid-pattern"></div>
+        <div class="ambient-glow" style="width: 200px; height: 200px; left: 100px;"></div>
+
+        <div class="logo-container">
+          <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="aurem-primary-2" x1="10%" y1="0%" x2="90%" y2="100%">
+                <stop offset="0%" stop-color="#FDE68A" />
+                <stop offset="45%" stop-color="#D4AF37" />
+                <stop offset="100%" stop-color="#854D0E" />
+              </linearGradient>
+              <linearGradient id="aurem-inner-2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.4" />
+              </linearGradient>
+              <filter id="aurem-glow-2" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+            <circle cx="50" cy="50" r="30" fill="#D4AF37" opacity="0.18" filter="blur(8px)" />
+            <path d="M50 4 C50 38 38 50 4 50 C38 50 50 62 50 96 C50 62 62 50 96 50 C62 50 50 38 50 4 Z" fill="url(#aurem-primary-2)" filter="url(#aurem-glow-2)" />
+            <path d="M50 18 C50 42 42 50 18 50 C42 50 50 58 50 82 C50 58 58 50 82 50 C58 50 50 42 50 18 Z" fill="url(#aurem-inner-2)" />
+            <path d="M50 38 L62 50 L50 62 L38 50 Z" fill="#FFFFFF" filter="url(#aurem-glow-2)" opacity="0.95" />
+            <circle cx="50" cy="50" r="45" stroke="url(#aurem-primary-2)" stroke-width="0.75" stroke-dasharray="6 12" opacity="0.5" />
+          </svg>
+        </div>
+
+        <div class="brand-text-container">
+          <div class="brand-title">Samvada</div>
+          <div class="brand-tagline">Unity and Discipline</div>
+          <div class="brand-subtext">National Cadet Corps</div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <a href="/samvada-logo-horizontal-dark.svg" download="samvada-logo-horizontal-dark.svg" class="btn btn-outline">Download Vector SVG</a>
+        <button onclick="downloadPNG('export-horizontal-dark', 'samvada-proposal-horizontal-dark.png')" class="btn btn-primary">Download Ultra-HD PNG</button>
+      </div>
+    </div>
+
+    <!-- 3. TRANSPARENT EMBLEM & WORDMARK (For Pitch Decks & Custom Slides) -->
+    <div class="asset-card">
+      <div class="card-top">
+        <span class="card-title">3. Transparent Background Edition</span>
+        <span class="card-badge">Zero Background / Transparent PNG & SVG</span>
+      </div>
+      <div class="preview-splash-transparent" id="export-transparent">
+        <div class="logo-container">
+          <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="aurem-primary-3" x1="10%" y1="0%" x2="90%" y2="100%">
+                <stop offset="0%" stop-color="#FDE68A" />
+                <stop offset="45%" stop-color="#D4AF37" />
+                <stop offset="100%" stop-color="#854D0E" />
+              </linearGradient>
+              <linearGradient id="aurem-inner-3" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.4" />
+              </linearGradient>
+              <filter id="aurem-glow-3" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+            <circle cx="50" cy="50" r="30" fill="#D4AF37" opacity="0.18" filter="blur(8px)" />
+            <path d="M50 4 C50 38 38 50 4 50 C38 50 50 62 50 96 C50 62 62 50 96 50 C62 50 50 38 50 4 Z" fill="url(#aurem-primary-3)" filter="url(#aurem-glow-3)" />
+            <path d="M50 18 C50 42 42 50 18 50 C42 50 50 58 50 82 C50 58 58 50 82 50 C58 50 50 42 50 18 Z" fill="url(#aurem-inner-3)" />
+            <path d="M50 38 L62 50 L50 62 L38 50 Z" fill="#FFFFFF" filter="url(#aurem-glow-3)" opacity="0.95" />
+            <circle cx="50" cy="50" r="45" stroke="url(#aurem-primary-3)" stroke-width="0.75" stroke-dasharray="6 12" opacity="0.5" />
+          </svg>
+        </div>
+
+        <div class="brand-text-container">
+          <div class="brand-title">Samvada</div>
+          <div class="brand-tagline">Unity and Discipline</div>
+          <div class="brand-subtext">National Cadet Corps</div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <a href="/samvada-logo-transparent.svg" download="samvada-logo-transparent.svg" class="btn btn-outline">Download Vector SVG</a>
+        <button onclick="downloadPNG('export-transparent', 'samvada-proposal-transparent.png', true)" class="btn btn-primary">Download Transparent PNG</button>
+      </div>
+    </div>
+
+    <!-- 4. WHITE PAPER & FORMAL PROPOSAL PRINT (LIGHT MODE) -->
+    <div class="asset-card">
+      <div class="card-top">
+        <span class="card-title">4. Formal Proposal Print Edition (Warm Light / White Paper)</span>
+        <span class="card-badge">Print & PDF Document Friendly</span>
+      </div>
+      <div class="preview-light-doc" id="export-light-doc">
+        <div class="logo-container">
+          <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="aurem-primary-4" x1="10%" y1="0%" x2="90%" y2="100%">
+                <stop offset="0%" stop-color="#d4af37" />
+                <stop offset="50%" stop-color="#a67c1e" />
+                <stop offset="100%" stop-color="#6a4c0a" />
+              </linearGradient>
+              <linearGradient id="aurem-inner-4" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fff6db" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#d4af37" stop-opacity="0.4" />
+              </linearGradient>
+            </defs>
+            <path d="M50 4 C50 38 38 50 4 50 C38 50 50 62 50 96 C50 62 62 50 96 50 C62 50 50 38 50 4 Z" fill="url(#aurem-primary-4)" />
+            <path d="M50 18 C50 42 42 50 18 50 C42 50 50 58 50 82 C50 58 58 50 82 50 C58 50 50 42 50 18 Z" fill="url(#aurem-inner-4)" />
+            <path d="M50 38 L62 50 L50 62 L38 50 Z" fill="#6a4c0a" opacity="0.8" />
+            <circle cx="50" cy="50" r="45" stroke="url(#aurem-primary-4)" stroke-width="0.75" stroke-dasharray="6 12" opacity="0.6" />
+          </svg>
+        </div>
+
+        <div class="brand-text-container">
+          <div class="brand-title">Samvada</div>
+          <div class="brand-tagline">Unity and Discipline</div>
+          <div class="brand-subtext">National Cadet Corps</div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <a href="/samvada-logo-light.svg" download="samvada-logo-light.svg" class="btn btn-outline">Download Vector SVG</a>
+        <button onclick="downloadPNG('export-light-doc', 'samvada-proposal-print-edition.png')" class="btn btn-primary">Download Print PNG</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    async function downloadPNG(elementId, filename, isTransparent = false) {
+      const el = document.getElementById(elementId);
+      const canvas = await html2canvas(el, {
+        scale: 3, // 3x Ultra-HD export for crisp print & slide display
+        backgroundColor: isTransparent ? null : undefined,
+        useCORS: true,
+        logging: false
+      });
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+  </script>
+</body>
+</html>

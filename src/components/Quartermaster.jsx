@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { FilePlus, Package, CheckCircle, Clock } from './Icons';
 
 const Quartermaster = () => {
-    const { currentUser } = useAuth();
+    const { currentUser, userProfile } = useAuth();
     const [requests, setRequests] = useState([]);
     const [isRequesting, setIsRequesting] = useState(false);
     const [formData, setFormData] = useState({
@@ -54,7 +54,8 @@ const Quartermaster = () => {
             await addDoc(collection(db, 'kitRequests'), {
                 ...formData,
                 cadetId: currentUser.uid,
-                cadetName: currentUser.displayName || 'Cadet',
+                cadetName: currentUser.displayName || userProfile?.regimentalNumber || 'Cadet',
+                wing: userProfile?.wing || 'army',
                 status: 'Pending',
                 createdAt: serverTimestamp()
             });

@@ -44,13 +44,13 @@ const THEME_VARS = {
         '--aurora-3': '35, 80%, 30%',
     },
     [THEMES.OLIVE]: {
-        '--theme-bg': '26, 31, 22',
-        '--theme-surface': '34, 43, 28',
+        '--theme-bg': '12, 14, 10',
+        '--theme-surface': '20, 22, 16',
         '--theme-text': '232, 238, 224',
         '--theme-muted': '142, 153, 128',
-        '--theme-primary': '184, 150, 80',
+        '--theme-primary': '210, 180, 110', /* Richer gold */
         '--theme-secondary': '155, 178, 122',
-        '--theme-border': '184, 150, 80',
+        '--theme-border': '42, 48, 38', /* Subtle dark border instead of bright yellow */
         '--aurora-1': '80, 40%, 40%',
         '--aurora-2': '90, 50%, 30%',
         '--aurora-3': '45, 60%, 40%',

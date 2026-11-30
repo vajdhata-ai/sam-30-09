@@ -18,25 +18,26 @@ const TrialsSplash = ({ onComplete }) => {
                     clearInterval(interval);
                     return 100;
                 }
-                return prev + 1;
+                return prev + 10;
             });
-        }, 45);
+        }, 30);
 
-        const fadeTimer = setTimeout(() => setOpacity(0), 4500);
+        const fadeTimer = setTimeout(() => setOpacity(0), 600);
         const completeTimer = setTimeout(() => {
             if (typeof onComplete === 'function') onComplete();
-        }, 5500);
+        }, 800);
 
         return () => {
             clearInterval(interval);
             clearTimeout(fadeTimer);
             clearTimeout(completeTimer);
         };
-    }, []);
+    }, [onComplete]);
 
     return (
         <div 
-            className="fixed inset-0 z-[999] flex flex-col items-center justify-center bg-theme-bg transition-opacity duration-500"
+            onClick={() => onComplete?.()}
+            className="fixed inset-0 z-[999] flex flex-col items-center justify-center bg-theme-bg transition-opacity duration-300 cursor-pointer"
             style={{ opacity }}
         >
             {/* Ambient glows */}

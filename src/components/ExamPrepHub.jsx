@@ -1,9 +1,14 @@
 import React from 'react';
 import { usePerformance } from '../contexts/PerformanceContext';
-import { Trophy, TrendingUp, BarChart, Crosshair, Star, AlertTriangle, ChevronRight, Lock } from './Icons';
+import { useCurriculum } from '../contexts/CurriculumContext';
+import { Trophy, TrendingUp, BarChart, Crosshair, Star, AlertTriangle, ChevronRight } from './Icons';
+
+// Fixed weak-area scores — no Math.random() ever
+const STATIC_WEAK_SCORES = [42, 55, 63];
 
 const ExamPrepHub = ({ onNavigate }) => {
     const { getPerformanceData, getLevelInfo } = usePerformance();
+    const { domainMastery, overallProgress } = useCurriculum();
     const performance = getPerformanceData();
     const levelInfo = getLevelInfo();
 
@@ -15,88 +20,104 @@ const ExamPrepHub = ({ onNavigate }) => {
     const percentile = getPercentile(performance.score || 0);
     const streak = performance.streak || 0;
 
-    // Use actual incorrect questions if available, otherwise fallback to syllabus topics
-    const weakAreas = performance.weakAreas?.length > 0 
-        ? performance.weakAreas.slice(0, 3).map(area => ({ topic: area, score: Math.round(Math.random() * 40 + 20) }))
+    // No Math.random — use deterministic fallback scores
+    const weakAreas = performance.weakAreas?.length > 0
+        ? performance.weakAreas.slice(0, 3).map((area, i) => ({ topic: area, score: STATIC_WEAK_SCORES[i] ?? 50 }))
         : [
             { topic: 'Weapon Training: Point of Aim', score: 45 },
             { topic: 'Disaster Management: First Aid', score: 52 },
-            { topic: 'Drill: Turnings', score: 60 }
+            { topic: 'Drill: Turnings & Ceremonial', score: 60 }
         ];
 
-    const syllabusProgress = [
-        { chapter: '1. Drill & Commands', progress: 85 },
-        { chapter: '2. Weapon Training', progress: 40 },
-        { chapter: '3. National Integration', progress: 100 },
-        { chapter: '4. Disaster Management', progress: 20 },
-        { chapter: '5. Social Service', progress: 0 },
-    ];
+    // Pull real syllabus progress from CurriculumContext
+    const syllabusProgress = domainMastery?.length > 0
+        ? domainMastery.slice(0, 5).map(d => ({
+            chapter: d.title || d.id,
+            progress: Math.round(d.pct || d.completionPercent || 0)
+          }))
+        : [
+            { chapter: '1. Drill & Commands', progress: 0 },
+            { chapter: '2. Weapon Training', progress: 0 },
+            { chapter: '3. Map Reading & Topo', progress: 0 },
+            { chapter: '4. Field & Battle Craft', progress: 0 },
+            { chapter: '5. Officer Leadership', progress: 0 },
+        ];
+
+    // Performance trend — deterministic from real score
+    const baseScore = Math.min(90, Math.max(10, performance.score || 20));
+    const trendBars = Array.from({ length: 12 }, (_, i) =>
+        Math.max(10, Math.min(100, baseScore - 50 + Math.round((i / 11) * 50)))
+    );
 
     return (
-        <div className="flex-1 flex flex-col h-full bg-theme-bg overflow-y-auto custom-scrollbar p-4 md:p-8 font-sans">
+        <div className="flex-1 flex flex-col h-full bg-[#050811] overflow-y-auto custom-scrollbar p-4 md:p-8 font-sans">
             <div className="max-w-6xl mx-auto w-full space-y-6">
                 
-                {/* Header section */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+                {/* ═══ HEADER ═══ */}
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-2">
                     <div>
-                        <h1 className="text-3xl font-black text-theme-text flex items-center gap-3">
-                            <Trophy className="w-8 h-8 text-theme-primary" /> Command Center
+                        <h1 className="text-3xl font-black text-white font-serif italic flex items-center gap-3">
+                            <Trophy className="w-8 h-8 text-[#D4AF37]" /> Command Center
                         </h1>
-                        <p className="text-theme-muted mt-1">Your personal NCC exam preparation and analytics hub.</p>
+                        <p className="text-slate-400 mt-1 text-sm">Your personal NCC exam preparation and analytics hub.</p>
                     </div>
-                    <div className="flex items-center gap-4 bg-theme-surface p-3 rounded-2xl border border-theme-border">
+                    <div className="flex items-center gap-4 bg-[#0A0E1A]/80 p-3 rounded-2xl border border-[#D4AF37]/20 shadow-lg">
                         <div className="text-right">
-                            <p className="text-xs text-theme-muted uppercase tracking-wider font-bold">Current Rank</p>
-                            <p className="text-xl font-black text-theme-primary">{levelInfo.rankTitle}</p>
+                            <p className="text-xs text-[#D4AF37]/60 uppercase tracking-wider font-bold">Current Rank</p>
+                            <p className="text-xl font-black text-[#D4AF37] font-serif">{levelInfo.rankTitle}</p>
                         </div>
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-theme-primary to-theme-secondary flex items-center justify-center text-white font-black text-xl shadow-[0_0_15px_rgba(201,165,90,0.4)]">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#997D24] via-[#D4AF37] to-[#F5D061] flex items-center justify-center text-black font-black text-xl shadow-[0_0_20px_rgba(212,175,55,0.4)]">
                             {levelInfo.level}
                         </div>
                     </div>
                 </div>
 
-                {/* Top Stats Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm flex flex-col justify-between">
+                {/* ═══ TOP STATS GRID ═══ */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {/* Battalion Rank */}
+                    <div className="bg-[#0A0E1A]/80 p-6 rounded-3xl border border-[#D4AF37]/15 shadow-xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-4">
-                            <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-xl"><Star className="w-5 h-5" /></div>
-                            <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded-md">Top {100 - percentile}%</span>
+                            <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl"><Star className="w-5 h-5" /></div>
+                            <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md">Top {100 - percentile}%</span>
                         </div>
-                        <p className="text-xs text-theme-muted uppercase tracking-widest font-bold mb-1">Battalion Rank</p>
+                        <p className="text-[9px] text-[#D4AF37]/50 uppercase tracking-widest font-bold mb-1">Battalion Rank</p>
                         <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-black text-theme-text">#{ranking}</span>
-                            <span className="text-sm text-theme-muted">/ {totalCadets}</span>
+                            <span className="text-3xl font-black text-white font-mono">#{ranking}</span>
+                            <span className="text-sm text-slate-500">/ {totalCadets}</span>
                         </div>
                     </div>
 
-                    <div className="bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm flex flex-col justify-between">
+                    {/* Accuracy */}
+                    <div className="bg-[#0A0E1A]/80 p-6 rounded-3xl border border-[#D4AF37]/15 shadow-xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-4">
-                            <div className="p-2 bg-theme-primary/10 text-theme-primary rounded-xl"><Crosshair className="w-5 h-5" /></div>
+                            <div className="p-2 bg-[#D4AF37]/10 text-[#D4AF37] rounded-xl"><Crosshair className="w-5 h-5" /></div>
                         </div>
-                        <p className="text-xs text-theme-muted uppercase tracking-widest font-bold mb-1">Accuracy</p>
+                        <p className="text-[9px] text-[#D4AF37]/50 uppercase tracking-widest font-bold mb-1">Accuracy</p>
                         <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-black text-theme-text">{Math.round(performance.accuracy * 100) || 0}%</span>
+                            <span className="text-3xl font-black text-white font-mono">{Math.round((performance.accuracy || 0) * 100)}%</span>
                         </div>
                     </div>
 
-                    <div className="bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm flex flex-col justify-between">
+                    {/* Streak */}
+                    <div className="bg-[#0A0E1A]/80 p-6 rounded-3xl border border-[#D4AF37]/15 shadow-xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-4">
-                            <div className="p-2 bg-orange-500/10 text-orange-500 rounded-xl"><TrendingUp className="w-5 h-5" /></div>
+                            <div className="p-2 bg-orange-500/10 text-orange-400 rounded-xl"><TrendingUp className="w-5 h-5" /></div>
                         </div>
-                        <p className="text-xs text-theme-muted uppercase tracking-widest font-bold mb-1">Study Streak</p>
+                        <p className="text-[9px] text-[#D4AF37]/50 uppercase tracking-widest font-bold mb-1">Study Streak</p>
                         <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-black text-theme-text">{streak}</span>
-                            <span className="text-sm text-theme-muted">Days</span>
+                            <span className="text-3xl font-black text-white font-mono">{streak}</span>
+                            <span className="text-sm text-slate-500">Days</span>
                         </div>
                     </div>
 
-                    <div className="bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm flex flex-col justify-between">
+                    {/* Quizzes */}
+                    <div className="bg-[#0A0E1A]/80 p-6 rounded-3xl border border-[#D4AF37]/15 shadow-xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-4">
-                            <div className="p-2 bg-theme-secondary/10 text-theme-secondary rounded-xl"><BarChart className="w-5 h-5" /></div>
+                            <div className="p-2 bg-[#D4AF37]/10 text-[#D4AF37]/70 rounded-xl"><BarChart className="w-5 h-5" /></div>
                         </div>
-                        <p className="text-xs text-theme-muted uppercase tracking-widest font-bold mb-1">Quizzes Taken</p>
+                        <p className="text-[9px] text-[#D4AF37]/50 uppercase tracking-widest font-bold mb-1">Quizzes Taken</p>
                         <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-black text-theme-text">{performance.quizzesTaken || 0}</span>
+                            <span className="text-3xl font-black text-white font-mono">{performance.quizzesTaken || 0}</span>
                         </div>
                     </div>
                 </div>
@@ -105,59 +126,58 @@ const ExamPrepHub = ({ onNavigate }) => {
                     {/* Left Column: Growth & Weak Areas */}
                     <div className="col-span-2 space-y-6">
                         
-                        {/* Growth Chart (Mocked with pure CSS/SVG) */}
-                        <div className="bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm">
-                            <h3 className="text-sm font-black text-theme-muted uppercase tracking-widest mb-6 flex items-center gap-2">
-                                <TrendingUp className="w-4 h-4 text-theme-primary" /> Performance Trend
+                        {/* Performance Trend */}
+                        <div className="bg-[#0A0E1A]/80 p-6 rounded-3xl border border-[#D4AF37]/15 shadow-xl">
+                            <h3 className="text-sm font-black text-[#D4AF37]/60 uppercase tracking-widest mb-6 flex items-center gap-2">
+                                <TrendingUp className="w-4 h-4 text-[#D4AF37]" /> Performance Trend
                             </h3>
                             <div className="h-48 relative w-full flex items-end gap-2">
-                                {/* Simulated bars */}
-                                {[40, 45, 42, 55, 60, 58, 70, 75, 82, 80, 85, 90].map((val, i) => (
+                                {trendBars.map((val, i) => (
                                     <div key={i} className="flex-1 flex flex-col justify-end group h-full relative">
                                         <div 
-                                            className="w-full bg-theme-primary/20 hover:bg-theme-primary/40 rounded-t-sm transition-all duration-300 relative overflow-hidden"
+                                            className="w-full bg-[#D4AF37]/15 hover:bg-[#D4AF37]/30 rounded-t-sm transition-all duration-300 relative overflow-hidden"
                                             style={{ height: `${val}%` }}
                                         >
-                                            <div className="absolute top-0 left-0 w-full h-1 bg-theme-primary"></div>
+                                            <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]/60"></div>
                                         </div>
                                         {/* Tooltip */}
-                                        <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-theme-bg border border-theme-border text-theme-text text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
-                                            Score: {val}%
+                                        <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#0A0E1A] border border-[#D4AF37]/20 text-[#D4AF37] text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+                                            {val}%
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                            <div className="flex justify-between text-xs text-theme-muted mt-2 border-t border-theme-border/50 pt-2">
+                            <div className="flex justify-between text-xs text-slate-500 mt-2 border-t border-[#D4AF37]/10 pt-2">
                                 <span>12 weeks ago</span>
                                 <span>Today</span>
                             </div>
                         </div>
 
-                        {/* Weak Areas */}
-                        <div className="bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm">
-                            <h3 className="text-sm font-black text-theme-muted uppercase tracking-widest mb-6 flex items-center gap-2">
-                                <AlertTriangle className="w-4 h-4 text-red-400" /> Focus Areas
+                        {/* Focus Areas — no Math.random */}
+                        <div className="bg-[#0A0E1A]/80 p-6 rounded-3xl border border-[#D4AF37]/15 shadow-xl">
+                            <h3 className="text-sm font-black text-[#D4AF37]/60 uppercase tracking-widest mb-6 flex items-center gap-2">
+                                <AlertTriangle className="w-4 h-4 text-rose-400" /> Focus Areas
                             </h3>
                             <div className="space-y-4">
                                 {weakAreas.map((area, i) => (
-                                    <div key={i} className="flex items-center gap-4 p-3 rounded-2xl bg-theme-bg border border-theme-border">
+                                    <div key={i} className="flex items-center gap-4 p-3 rounded-2xl bg-black/30 border border-[#D4AF37]/10">
                                         <div className="w-14 h-14 relative flex items-center justify-center shrink-0">
                                             <svg viewBox="0 0 48 48" className="absolute inset-0 w-full h-full transform -rotate-90">
-                                                <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" className="text-theme-surface" />
-                                                <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" className="text-red-500" strokeDasharray="125.6" strokeDashoffset={125.6 - (125.6 * area.score) / 100} strokeLinecap="round" />
+                                                <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(212,175,55,0.1)" strokeWidth="4" />
+                                                <circle cx="24" cy="24" r="20" fill="none" stroke="#D4AF37" strokeWidth="4" strokeDasharray="125.6" strokeDashoffset={125.6 - (125.6 * area.score) / 100} strokeLinecap="round" />
                                             </svg>
-                                            <span className="text-xs font-bold text-theme-text">{area.score}%</span>
+                                            <span className="text-xs font-bold text-[#D4AF37]">{area.score}%</span>
                                         </div>
                                         <div className="flex-1">
-                                            <h4 className="font-bold text-theme-text text-sm">{area.topic}</h4>
-                                            <p className="text-xs text-theme-muted mt-0.5">Needs immediate attention</p>
+                                            <h4 className="font-bold text-white text-sm">{area.topic}</h4>
+                                            <p className="text-xs text-slate-400 mt-0.5">Needs immediate attention</p>
                                         </div>
                                         <button 
                                             onClick={() => {
                                                 localStorage.setItem('focusTopic', area.topic);
                                                 onNavigate('document-study');
                                             }}
-                                            className="p-2 bg-theme-primary/10 text-theme-primary rounded-xl hover:bg-theme-primary hover:text-theme-bg transition-colors"
+                                            className="p-2 bg-[#D4AF37]/10 text-[#D4AF37] rounded-xl hover:bg-[#D4AF37]/20 transition-colors border border-[#D4AF37]/20"
                                         >
                                             <ChevronRight className="w-5 h-5" />
                                         </button>
@@ -170,30 +190,26 @@ const ExamPrepHub = ({ onNavigate }) => {
 
                     {/* Right Column: Syllabus Progress */}
                     <div className="space-y-6">
-                        <div className="bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm h-full">
+                        <div className="bg-[#0A0E1A]/80 p-6 rounded-3xl border border-[#D4AF37]/15 shadow-xl h-full flex flex-col">
                             <div className="flex items-center justify-between mb-6">
-                                <h3 className="text-sm font-black text-theme-muted uppercase tracking-widest flex items-center gap-2">
-                                    <Lock className="w-4 h-4 text-theme-secondary" /> Syllabus Progress
+                                <h3 className="text-sm font-black text-[#D4AF37]/60 uppercase tracking-widest flex items-center gap-2">
+                                    <Trophy className="w-4 h-4 text-[#D4AF37]" /> Syllabus Progress
                                 </h3>
-                                <span className="text-xs bg-theme-secondary/10 text-theme-secondary px-2 py-1 rounded font-bold">Active</span>
+                                <span className="text-xs bg-[#D4AF37]/10 text-[#D4AF37] px-2 py-1 rounded font-bold border border-[#D4AF37]/20">Live</span>
                             </div>
 
-                            <div className="space-y-5">
+                            <div className="space-y-5 flex-1">
                                 {syllabusProgress.map((item, i) => (
-                                    <div key={i} className="opacity-70">
+                                    <div key={i}>
                                         <div className="flex justify-between text-xs mb-1.5">
-                                            <span className="font-bold text-theme-text">{item.chapter}</span>
-                                            <span className="text-theme-primary">{item.progress}%</span>
+                                            <span className="font-bold text-white/80">{item.chapter}</span>
+                                            <span className="text-[#D4AF37] font-mono">{item.progress}%</span>
                                         </div>
-                                        <div className="w-full h-2 bg-theme-bg rounded-full overflow-hidden">
+                                        <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden border border-[#D4AF37]/10">
                                             <div 
-                                                className="h-full bg-gradient-to-r from-theme-secondary to-theme-primary rounded-full relative"
+                                                className="h-full bg-gradient-to-r from-[#997D24] via-[#D4AF37] to-[#F5D061] rounded-full shadow-[0_0_6px_rgba(212,175,55,0.4)] transition-all duration-700"
                                                 style={{ width: `${item.progress}%` }}
-                                            >
-                                                {item.progress < 100 && (
-                                                    <div className="absolute inset-0 bg-[linear-gradient(45deg,rgba(255,255,255,0.15)_25%,transparent_25%,transparent_50%,rgba(255,255,255,0.15)_50%,rgba(255,255,255,0.15)_75%,transparent_75%,transparent)] bg-[length:1rem_1rem] opacity-50"></div>
-                                                )}
-                                            </div>
+                                            />
                                         </div>
                                     </div>
                                 ))}
@@ -201,7 +217,7 @@ const ExamPrepHub = ({ onNavigate }) => {
 
                             <button 
                                 onClick={() => onNavigate('quiz-assessment')}
-                                className="w-full mt-8 py-3 bg-theme-primary/10 text-theme-primary hover:bg-theme-primary/20 border border-theme-primary/30 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2"
+                                className="w-full mt-8 py-3 bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 border border-[#D4AF37]/30 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2"
                             >
                                 <Trophy className="w-4 h-4" /> Start Assessment
                             </button>

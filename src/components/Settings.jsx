@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTheme, THEMES } from '../contexts/ThemeContext';
-import { Moon, Sun, Crown, Settings as SettingsIcon, Eye, ChevronRight, Sparkles, Zap, Shield } from './Icons';
+import { Moon, Sun, Crown, Settings as SettingsIcon, Eye, ChevronRight, Sparkles, Zap, Shield, FileText } from './Icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { useChatHistory } from '../contexts/ChatHistoryContext';
@@ -67,7 +67,7 @@ const SettingsSection = ({ title, icon: Icon, children, isDark }) => (
 // ═══════════════════════════════════
 // MAIN SETTINGS COMPONENT
 // ═══════════════════════════════════
-const Settings = () => {
+const Settings = ({ onNavigate }) => {
     const { isDark, theme, setTheme, customColors, setCustomColors } = useTheme();
     const { currentUser, logout, deleteAccount } = useAuth();
     const { tier, subscriptionStatus, subscriptionExpiry, isLoadingSubscription, triggerUpgradeModal, isPro, isGo } = useSubscription();
@@ -239,6 +239,43 @@ const Settings = () => {
                             className="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-gradient-to-r from-violet-500 to-pink-500 text-white shadow-lg shadow-violet-500/20 hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
                         >
                             🫵 Wake Her Up
+                        </button>
+                    </div>
+                </SettingsSection>
+
+                {/* Legal & Policies */}
+                <SettingsSection title="Legal & Policies" icon={FileText} isDark={isDark}>
+                    <div className="space-y-3">
+                        <button 
+                            onClick={() => onNavigate && onNavigate('privacy-policy')}
+                            className="w-full flex items-center justify-between p-4 rounded-2xl border border-theme-border bg-theme-bg/50 hover:bg-theme-bg hover:border-theme-primary/30 transition-all group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 rounded-xl bg-theme-primary/10 text-theme-primary">
+                                    <Eye className="w-4 h-4" />
+                                </div>
+                                <div className="text-left">
+                                    <h4 className="font-semibold text-sm text-theme-text group-hover:text-theme-primary transition-colors">Privacy Policy</h4>
+                                    <p className="text-[10px] text-theme-muted uppercase tracking-widest">How we protect your data</p>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-theme-muted group-hover:text-theme-primary transition-colors" />
+                        </button>
+
+                        <button 
+                            onClick={() => onNavigate && onNavigate('terms-conditions')}
+                            className="w-full flex items-center justify-between p-4 rounded-2xl border border-theme-border bg-theme-bg/50 hover:bg-theme-bg hover:border-theme-primary/30 transition-all group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 rounded-xl bg-theme-primary/10 text-theme-primary">
+                                    <Shield className="w-4 h-4" />
+                                </div>
+                                <div className="text-left">
+                                    <h4 className="font-semibold text-sm text-theme-text group-hover:text-theme-primary transition-colors">Terms & Conditions</h4>
+                                    <p className="text-[10px] text-theme-muted uppercase tracking-widest">Rules of engagement</p>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-theme-muted group-hover:text-theme-primary transition-colors" />
                         </button>
                     </div>
                 </SettingsSection>

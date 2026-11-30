@@ -17,7 +17,8 @@ import QuizAssessment from './components/QuizAssessment';
 import Login from './components/Login';
 import Signup from './components/Signup';
 import Settings from './components/Settings';
-import { Bot, GraduationCap, FileText, Menu, LogIn, FilePlus, Mic, Sparkles, ClipboardList, Settings as SettingsIcon, RefreshCw, Video, Eye, Trophy, Swords, Youtube, Play, Pause, X, Radio, Search, Home } from './components/Icons';
+import { Bot, GraduationCap, FileText, Menu, LogIn, FilePlus, Mic, Sparkles, ClipboardList, Settings as SettingsIcon, RefreshCw, Video, Eye, Trophy, Swords, Youtube, Play, Pause, X, Radio, Search, Home, BookOpen, ArrowRight, Shield, Compass, Target, Users, Award, Download } from './components/Icons';
+
 import { useRetryableFetch } from './utils/api';
 import SamplePaperGenerator from './components/SamplePaperGenerator';
 import LoopManager from './components/LearnLoop/LoopManager';
@@ -35,6 +36,12 @@ import GrievancePortal from './components/GrievancePortal';
 import COLayout from './components/COLayout';
 import CadetDashboard from './components/CadetDashboard';
 import Quartermaster from './components/Quartermaster';
+import Leaderboard from './components/Leaderboard';
+import PrivacyPolicy from './components/PrivacyPolicy';
+import TermsAndConditions from './components/TermsAndConditions';
+import { CurriculumProvider } from './contexts/CurriculumContext';
+import { ContentLibrary } from './components/ContentLibrary/ContentLibrary';
+import TacticalTheater from './components/TacticalTheater';
 
 const CustomCursor = () => {
     const [isHovering, setIsHovering] = useState(false);
@@ -54,7 +61,7 @@ const CustomCursor = () => {
             const lerpFactor = 0.15;
             circleX += (mouseX - circleX) * lerpFactor;
             circleY += (mouseY - circleY) * lerpFactor;
-            
+
             if (dotRef.current) {
                 dotRef.current.style.left = `${mouseX}px`;
                 dotRef.current.style.top = `${mouseY}px`;
@@ -94,7 +101,7 @@ const CustomCursor = () => {
         window.addEventListener('mouseover', handleMouseOver);
         document.addEventListener('mouseleave', handleMouseLeave);
         document.addEventListener('mouseenter', handleMouseEnter);
-        
+
         return () => {
             window.removeEventListener('mousemove', moveCursor);
             window.removeEventListener('mouseover', handleMouseOver);
@@ -123,35 +130,72 @@ const AppContent = () => {
     const [isHistoryOpen, setIsHistoryOpen] = useState(false);
     const podcast = usePodcast();
 
-    // ═══ FLOW STATE ═══
-    // Phase: 'splash' → 'landing'/'login'/'app' → ...
-    const [phase, setPhase] = useState('splash');
-    const [currentView, setCurrentView] = useState('cadet-dashboard');
+    // â•â•â• FLOW STATE â•â•â•
+    // Use role-specific localStorage keys so CO and cadet sessions don't overwrite each other
+    const getViewKey = (role) => role === 'co' ? 'co_currentView' : 'cadet_currentView';
+    // Show splash on first visit, skip if already visited this session
+    const [phase, setPhase] = useState(() => {
+        // If we have a user already (browser refresh mid-session) skip splash
+        // Otherwise show splash every fresh load
+        return 'splash';
+    });
+    const [currentView, setCurrentView] = useState(() => {
+        try {
+            const saved = localStorage.getItem('cadet_currentView');
+            const validViews = [
+                'cadet-dashboard', 'document-study', 'podcast-generator',
+                'tactical-theater', 'quiz-assessment', 'doubt-solver',
+                'content-library', 'cadet-handbook', 'exam-prep',
+                'grievance-portal', 'quartermaster', 'leaderboard', 'settings'
+            ];
+            return (saved && validViews.includes(saved)) ? saved : 'cadet-dashboard';
+        } catch {
+            return 'cadet-dashboard';
+        }
+    });
     const [showOnboarding, setShowOnboarding] = useState(false);
     const [hasVisited, setHasVisited] = useState(() => localStorage.getItem('hasVisited') === 'true');
     const [assessmentContext, setAssessmentContext] = useState(null);
 
+    // Persist cadet's view under its own key
+    React.useEffect(() => {
+        if (userRole !== 'co') {
+            localStorage.setItem('cadet_currentView', currentView);
+        }
+    }, [currentView, userRole]);
+
+    // Emergency watchdog: If splash hangs beyond 6.5s, proceed normally
+    useEffect(() => {
+        if (phase === 'splash') {
+            const watchdog = setTimeout(() => {
+                if (currentUser) {
+                    setPhase('app');
+                } else {
+                    setPhase('landing');
+                }
+            }, 6500);
+            return () => clearTimeout(watchdog);
+        }
+    }, [phase, currentUser]);
+
     const handleSplashComplete = () => {
+        // After splash: if logged in go to app, otherwise show Landing Page
         if (currentUser) {
-            if (isRoleSet === true) {
-                setPhase('app');
-            }
-            // If isRoleSet === null (still loading), stay on splash — the useEffect below will handle it
-            if (isRoleSet === null) return;
-            if (localStorage.getItem('showOnboarding') === 'true') {
-                setShowOnboarding(true);
-            }
+            setPhase('app');
         } else {
-            // Force landing page for now to ensure user sees the new overhaul
             setPhase('landing');
+        }
+        if (localStorage.getItem('showOnboarding') === 'true') {
+            setShowOnboarding(true);
         }
     };
 
-    // Landing page "Get Started" clicked
+    // Landing page "Get Started" clicked -> go straight to main dashboard
     const handleGetStarted = () => {
         localStorage.setItem('hasVisited', 'true');
         setHasVisited(true);
-        setPhase('splash-to-login');
+        setPhase('app');
+        setCurrentView('cadet-dashboard');
     };
 
     // Second splash completes (after landing)
@@ -161,34 +205,37 @@ const AppContent = () => {
 
     // After successful auth, currentUser changes
     useEffect(() => {
-        if (currentUser && isRoleSet !== null) {
-            if (isRoleSet === true && (phase === 'login' || phase === 'signup' || phase === 'splash')) {
+        if (currentUser && isRoleSet === true) {
+            if (phase === 'login' || phase === 'signup' || phase === 'splash') {
                 setPhase('app');
-                setCurrentView('cadet-dashboard');
+                // On explicit login/signup, restore the correct saved view per role
+                if (phase === 'login' || phase === 'signup') {
+                    const role = userRole;
+                    if (role === 'co') {
+                        // CO layout manages its own view internally
+                    } else {
+                        // Restore cadet's last view, or default to dashboard
+                        const savedView = localStorage.getItem('cadet_currentView') || 'cadet-dashboard';
+                        setCurrentView(savedView);
+                    }
+                }
                 if (localStorage.getItem('showOnboarding') === 'true') {
                     setShowOnboarding(true);
                 }
             }
         }
-    }, [currentUser, phase, isRoleSet]);
+    }, [currentUser, phase, isRoleSet, userRole]);
 
-    // Handle sign out or account deletion
-    useEffect(() => {
-        if (!currentUser && phase !== 'splash' && phase !== 'splash-to-login' && phase !== 'landing' && phase !== 'login' && phase !== 'signup') {
-            setPhase('login');
-            setCurrentView('cadet-dashboard');
-        }
-    }, [currentUser, phase]);
-
-    useEffect(() => {
-        if (activeLoop && activeLoop.isActive) {
-            setCurrentView('learn-loop');
-        }
-    }, [activeLoop]);
-
+    // Explicit sign out returns user to landing page, not login
     const handleLogout = async () => {
         await logout();
-        setPhase('login');
+        // Clear all session keys so landing page shows fresh
+        localStorage.removeItem('hasVisited');
+        localStorage.removeItem('userRole');
+        localStorage.removeItem('cadet_currentView');
+        localStorage.removeItem('co_currentView');
+        setCurrentView('cadet-dashboard');
+        setPhase('landing');
     };
 
     const handleOnboardingComplete = () => {
@@ -198,19 +245,24 @@ const AppContent = () => {
 
     const renderContent = () => {
         switch (currentView) {
-            case 'settings': return <Settings />;
+            case 'settings': return <Settings onNavigate={setCurrentView} />;
             case 'learn-loop': return <LoopManager />;
-            case 'doubt-solver': return <DoubtSolver retryableFetch={retryableFetch} />;
+            case 'doubt-solver': return <DoubtSolver onNavigate={setCurrentView} retryableFetch={retryableFetch} />;
             case 'document-study': return <DocumentStudy retryableFetch={retryableFetch} onNavigate={setCurrentView} assessmentContext={assessmentContext} setAssessmentContext={setAssessmentContext} />;
-            case 'podcast-generator': return <PodcastGenerator retryableFetch={retryableFetch} />;
+            case 'podcast-generator': return <PodcastGenerator onNavigate={setCurrentView} retryableFetch={retryableFetch} />;
+            case 'tactical-theater': return <TacticalTheater onNavigate={setCurrentView} />;
             case 'quiz-assessment': return <QuizAssessment retryableFetch={retryableFetch} onNavigate={setCurrentView} assessmentContext={assessmentContext} setAssessmentContext={setAssessmentContext} />;
             case 'sample-paper': return <SamplePaperGenerator retryableFetch={retryableFetch} />;
             case 'neural-arena': return <NeuralArena onNavigate={setCurrentView} setIsCollapsed={setIsCollapsed} />;
+            case 'content-library': return <ContentLibrary onNavigate={setCurrentView} />;
             case 'cadet-handbook': return <CadetHandbook />;
             case 'cadet-dashboard': return <CadetDashboard onNavigate={setCurrentView} />;
             case 'exam-prep': return <ExamPrepHub onNavigate={setCurrentView} />;
             case 'grievance-portal': return <GrievancePortal />;
             case 'quartermaster': return <Quartermaster />;
+            case 'leaderboard': return <Leaderboard />;
+            case 'privacy-policy': return <PrivacyPolicy />;
+            case 'terms-conditions': return <TermsAndConditions />;
             default: return <CadetDashboard onNavigate={setCurrentView} />;
         }
     };
@@ -222,14 +274,19 @@ const AppContent = () => {
             'doubt-solver': 'Neural Query',
             'document-study': 'Samvada Lens',
             'podcast-generator': 'Audio Studio',
+            'tactical-theater': 'Tactical Video Theater',
             'quiz-assessment': 'Precision Testing',
             'sample-paper': 'Dynamic Paper Gen',
             'neural-arena': 'Cognitive Colosseum',
+            'content-library': 'NCC Content Library',
             'cadet-handbook': 'Cadet Handbook',
             'cadet-dashboard': 'Dashboard',
             'exam-prep': 'Command Center',
             'grievance-portal': 'Samvada Shield',
-            'quartermaster': 'Quartermaster Store'
+            'quartermaster': 'Quartermaster Store',
+            'leaderboard': 'Battalion Leaderboard',
+            'privacy-policy': 'Privacy Policy',
+            'terms-conditions': 'Terms & Conditions',
         };
         return titles[currentView] || 'Samvada';
     };
@@ -241,9 +298,11 @@ const AppContent = () => {
             'doubt-solver': <Bot className="w-5 h-5 mr-2 text-gold" />,
             'document-study': <Eye className="w-5 h-5 mr-2 text-gold" />,
             'podcast-generator': <Mic className="w-5 h-5 mr-2 text-gold" />,
+            'tactical-theater': <Video className="w-5 h-5 mr-2 text-gold" />,
             'quiz-assessment': <ClipboardList className="w-5 h-5 mr-2 text-gold" />,
             'sample-paper': <FileText className="w-5 h-5 mr-2 text-gold-light" />,
             'neural-arena': <Swords className="w-5 h-5 mr-2 text-gold" />,
+            'content-library': <BookOpen className="w-5 h-5 mr-2 text-gold" />,
             'cadet-handbook': <FileText className="w-5 h-5 mr-2 text-gold" />,
             'cadet-dashboard': <Home className="w-5 h-5 mr-2 text-gold" />,
             'exam-prep': <Trophy className="w-5 h-5 mr-2 text-gold" />,
@@ -272,7 +331,15 @@ const AppContent = () => {
 
         // Login
         if (phase === 'login') {
-            return <Login onSwitchToSignup={() => setPhase('signup')} />;
+            return (
+                <Login
+                    onSwitchToSignup={() => setPhase('signup')}
+                    onEnterAsGuest={() => {
+                        setPhase('app');
+                        setCurrentView('cadet-dashboard');
+                    }}
+                />
+            );
         }
 
         // Signup
@@ -281,7 +348,9 @@ const AppContent = () => {
         }
 
         // ═══ MAIN APP ═══
-        if (userRole === 'co') {
+        // Guard: CO layout ONLY for authenticated users whose Firestore role is 'co'
+        // Never trust localStorage alone — always require a live currentUser session
+        if (userRole === 'co' && currentUser) {
             return <COLayout />;
         }
 
@@ -358,9 +427,9 @@ const AppContent = () => {
                             <div className="flex-1 min-w-0">
                                 <p className="text-xs font-bold text-theme-text truncate">{podcast.topicName || 'Podcast'}</p>
                                 <p className="text-[10px] text-theme-muted truncate">
-                                    {podcast.isLoadingAudio ? (podcast.ttsProgress || 'Loading voice...') : 
-                                     podcast.isPlaying ? `Playing ${podcast.currentLineIndex + 1}/${podcast.podcastScript.length}` :
-                                     podcast.isFinished ? 'Finished' : 'Paused'}
+                                    {podcast.isLoadingAudio ? (podcast.ttsProgress || 'Loading voice...') :
+                                        podcast.isPlaying ? `Playing ${podcast.currentLineIndex + 1}/${podcast.podcastScript.length}` :
+                                            podcast.isFinished ? 'Finished' : 'Paused'}
                                 </p>
                             </div>
                             <button
@@ -384,6 +453,7 @@ const AppContent = () => {
                         </div>
                     </div>
                 )}
+
             </div>
         );
     };
@@ -397,16 +467,6 @@ const AppContent = () => {
 };
 
 const AuthGate = () => {
-    const { currentUser, loading } = useAuth();
-    const [showFallback, setShowFallback] = React.useState(false);
-    
-    React.useEffect(() => {
-        // If loading takes more than 5 seconds, show the app anyway
-        const timeout = setTimeout(() => setShowFallback(true), 5000);
-        return () => clearTimeout(timeout);
-    }, []);
-
-    if (loading && !showFallback) return <SplashScreen />;
     return (
         <ErrorBoundary>
             <AppContent />
@@ -422,13 +482,15 @@ const App = () => {
                     <PerformanceProvider>
                         <LearnLoopProvider>
                             <PodcastProvider>
-                                <ChatHistoryProvider>
-                                    <AssistantProvider>
-                                        <UserPreferencesProvider>
-                                            <AuthGate />
-                                        </UserPreferencesProvider>
-                                    </AssistantProvider>
-                                </ChatHistoryProvider>
+                                <CurriculumProvider>
+                                    <ChatHistoryProvider>
+                                        <AssistantProvider>
+                                            <UserPreferencesProvider>
+                                                <AuthGate />
+                                            </UserPreferencesProvider>
+                                        </AssistantProvider>
+                                    </ChatHistoryProvider>
+                                </CurriculumProvider>
                             </PodcastProvider>
                         </LearnLoopProvider>
                     </PerformanceProvider>

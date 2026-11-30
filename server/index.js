@@ -78,6 +78,13 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '5mb' })); // Increased limit for document processing
 
+// Serve NCC ARMED SENIORS content media
+const mediaRoot = path.join(__dirname, '..', 'NCC ARMED SENIORS');
+app.use('/content-media', express.static(mediaRoot, {
+    acceptRanges: true,
+    maxAge: '1d'
+}));
+
 // Health check endpoint for deployment monitoring
 app.get('/health', (req, res) => {
     res.json({

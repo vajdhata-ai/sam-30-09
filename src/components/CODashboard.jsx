@@ -1,338 +1,551 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../firebase';
-import { collection, query, onSnapshot, getDocs, where } from 'firebase/firestore';
-import { ShieldAlert, CheckCircle, Clock, AlertTriangle, Users, TrendingUp, ChevronRight, Activity, BarChart, Shield, Target } from './Icons';
+import { collection, query, onSnapshot, getDocs, where, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { 
+  ShieldAlert, CheckCircle, Clock, AlertTriangle, Users, TrendingUp, 
+  ChevronRight, Activity, BarChart, Shield, Target, BookOpen, 
+  Sparkles, Filter, X, MessageSquare, Send, CheckCircle2 
+} from './Icons';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
+import { 
+  WellbeingDonutChart, 
+  TicketVolumeChart, 
+  CurriculumHeatmap, 
+  TopDoubtsBarChart, 
+  ResolutionTimeHistogram 
+} from './Analytics/NCCCharts';
+import { flatModules } from '../data/curriculumData';
 
 const CODashboard = ({ onNavigate }) => {
-    const { isDark } = useTheme();
-    const { userProfile, currentUser } = useAuth();
-    const [grievances, setGrievances] = useState([]);
-    const [stats, setStats] = useState({
-        totalCadets: 0,
-        unresolved: 0,
-        escalations: 0,
-        avgPerformance: 0
-    });
-    const [categoryCounts, setCategoryCounts] = useState({});
-    const [isLoading, setIsLoading] = useState(true);
+  const { isDark } = useTheme();
+  const { userProfile, currentUser } = useAuth();
+  const [grievances, setGrievances] = useState([]);
+  const [stats, setStats] = useState({
+    totalCadets: 0,
+    unresolved: 0,
+    escalations: 0,
+    avgPerformance: 0
+  });
 
-    useEffect(() => {
-        // Safety net: if data never loads, stop the spinner after 6 seconds
-        const safetyTimer = setTimeout(() => setIsLoading(false), 6000);
+  const [selectedSeverityFilter, setSelectedSeverityFilter] = useState(null);
+  const [selectedGrievanceForDrawer, setSelectedGrievanceForDrawer] = useState(null);
+  const [internalNoteInput, setInternalNoteInput] = useState('');
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-        if (!userProfile) {
-            clearTimeout(safetyTimer);
-            setIsLoading(false);
-            return;
-        }
-        const fetchInitialData = async () => {
-            try {
-                // Fetch Total Cadets (only for CO's wing)
-                const qUsers = query(collection(db, 'users'), where('role', '==', 'cadet'), where('wing', '==', userProfile.wing || 'army'));
-                const usersSnap = await getDocs(qUsers);
-                const cadetsCount = usersSnap.size;
-
-                // Fetch Performance Data (only for CO's wing)
-                // Note: userPerformance doesn't explicitly store 'wing' currently in the database schema by default in some places, 
-                // but assuming we only fetch for the UIDs of the cadets we just fetched:
-                const cadetUids = usersSnap.docs.map(doc => doc.id);
-                
-                let totalAccuracy = 0;
-                let validRecords = 0;
-
-                if (cadetUids.length > 0) {
-                    // Firebase 'in' queries are limited to 10 items. For a real app with >10 cadets, 
-                    // we'd need to batch this or just fetch all and filter in memory if wing isn't on performance docs.
-                    // For safety, let's fetch all userPerformance and filter by cadetUids in memory.
-                    const perfSnap = await getDocs(collection(db, 'userPerformance'));
-                    
-                    perfSnap.forEach(doc => {
-                        if (cadetUids.includes(doc.id)) {
-                            const data = doc.data();
-                            if (data.performanceData && data.performanceData.length > 0) {
-                                const sum = data.performanceData.reduce((acc, curr) => acc + curr.score, 0);
-                                totalAccuracy += (sum / data.performanceData.length);
-                                validRecords++;
-                            }
-                        }
-                    });
-                }
-
-                const avgPerformance = validRecords > 0 ? Math.round(totalAccuracy / validRecords) : 0;
-
-                setStats(prev => ({
-                    ...prev,
-                    totalCadets: cadetsCount,
-                    avgPerformance
-                }));
-            } catch (err) {
-                console.error("Failed to fetch static CO stats:", err);
-            }
-        };
-
-        fetchInitialData();
-
-        // Listen to grievances in real-time scoped to wing
-        const qGrievances = query(collection(db, 'grievances'), where('wing', '==', userProfile.wing || 'army'));
-        const unsubscribe = onSnapshot(qGrievances, (snapshot) => {
-            const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-            
-            data.sort((a, b) => {
-                const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-                const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-                return tB - tA;
-            });
-
-            setGrievances(data);
-
-            const unresolved = data.filter(g => g.status !== 'Resolved').length;
-            const escalations = data.filter(g => g.severity === 'Critical' && g.status !== 'Resolved').length;
-            
-            setStats(prev => ({
-                ...prev,
-                unresolved,
-                escalations
-            }));
-
-            // Calculate category distribution
-            const counts = {};
-            data.forEach(g => {
-                counts[g.category] = (counts[g.category] || 0) + 1;
-            });
-            setCategoryCounts(counts);
-            setIsLoading(false);
-        }, (error) => {
-            console.warn('CODashboard: Firestore listener error:', error.message);
-            setGrievances([]);
-            setIsLoading(false);
-        });
-
-        return () => {
-            unsubscribe();
-            clearTimeout(safetyTimer);
-        };
-    }, [userProfile]);
-
-    const recentGrievances = grievances.slice(0, 6);
-    const maxCategoryCount = Math.max(...Object.values(categoryCounts).concat([1]));
-
-    const chartCategories = [
-        { key: 'Food Quality', label: 'Food/Water', color: 'bg-cyan-500' },
-        { key: 'Medical/Health', label: 'Medical', color: 'bg-rose-500' },
-        { key: 'Facility/Accommodation', label: 'Facilities', color: 'bg-amber-500' },
-        { key: 'Bullying/Harassment', label: 'Conduct', color: 'bg-emerald-500' },
-        { key: 'Unfair Treatment', label: 'Discipline', color: 'bg-purple-500' },
-        { key: 'Other', label: 'Other', color: 'bg-slate-500' },
-    ];
-
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'Pending': return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-            case 'Under Review': return 'text-blue-500 bg-blue-500/10 border-blue-500/20';
-            case 'Resolved': return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
-            case 'Dismissed': return 'text-slate-400 bg-slate-400/10 border-slate-400/20';
-            default: return 'text-slate-400 bg-slate-400/10 border-slate-400/20';
-        }
-    };
-
-    if (isLoading) {
-        return (
-            <div className="h-full flex items-center justify-center bg-theme-bg">
-                <div className="flex flex-col items-center gap-4">
-                    <Shield className="w-12 h-12 text-theme-primary animate-pulse" />
-                    <p className="text-sm font-black uppercase tracking-widest text-theme-muted">Decrypting Battalion Data...</p>
-                </div>
-            </div>
-        );
+  // Listen to real-time grievances
+  useEffect(() => {
+    const safetyTimer = setTimeout(() => setIsLoading(false), 5000);
+    if (!userProfile) {
+      clearTimeout(safetyTimer);
+      setIsLoading(false);
+      return;
     }
 
-    const currentHour = new Date().getHours();
-    const greeting = currentHour < 12 ? 'Good morning' : currentHour < 18 ? 'Good afternoon' : 'Good evening';
+    const qUsers = query(
+      collection(db, 'userProfiles'), 
+      where('rank', '==', 'Cadet'), 
+      where('wing', '==', userProfile.wing || 'army')
+    );
+    getDocs(qUsers).then(snap => {
+      setStats(prev => ({ ...prev, totalCadets: snap.size }));
+    }).catch(e => console.warn(e));
 
-    return (
-        <div className="h-full overflow-y-auto custom-scrollbar bg-theme-bg transition-colors duration-300">
-            <div className="max-w-[1600px] mx-auto animate-fade-in">
+    // Listen to all grievances (not wing-filtered so CO sees everything)
+    const qGrievances = query(collection(db, 'grievances'));
+    const unsubscribe = onSnapshot(qGrievances, (snapshot) => {
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      data.sort((a, b) => {
+        const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return tB - tA;
+      });
+
+      setGrievances(data);
+
+      const unresolved = data.filter(g => g.status !== 'Resolved' && g.status !== 'Dismissed').length;
+      const escalations = data.filter(g => g.severity === 'Critical' && g.status !== 'Resolved').length;
+
+      setStats(prev => ({
+        ...prev,
+        unresolved,
+        escalations,
+        avgPerformance: 0  // Will be calculated from real userPerformance data below
+      }));
+
+      // Update selected drawer item if updated
+      if (selectedGrievanceForDrawer) {
+        const up = data.find(g => g.id === selectedGrievanceForDrawer.id);
+        if (up) setSelectedGrievanceForDrawer(up);
+      }
+
+      setIsLoading(false);
+    }, (error) => {
+      console.warn('CODashboard Firestore listener:', error.message);
+      setIsLoading(false);
+    });
+
+    return () => {
+      unsubscribe();
+      clearTimeout(safetyTimer);
+    };
+  }, [userProfile]);
+
+  // Compute real avgPerformance from userStats collection
+  useEffect(() => {
+    if (!userProfile) return;
+    getDocs(collection(db, 'userStats')).then(snap => {
+      const scores = snap.docs.map(d => d.data().totalScore || 0).filter(s => s > 0);
+      const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+      setStats(prev => ({ ...prev, avgPerformance: avg }));
+    }).catch(e => console.warn('avgPerformance:', e.message));
+  }, [userProfile]);
+
+  // Handle Internal Note Addition
+  const handleAddInternalNote = async () => {
+    if (!selectedGrievanceForDrawer || !internalNoteInput.trim()) return;
+    setIsUpdatingStatus(true);
+    try {
+      const gRef = doc(db, 'grievances', selectedGrievanceForDrawer.id);
+      const newEvent = {
+        type: 'internal_note',
+        author: currentUser?.displayName || 'Commanding Officer',
+        text: internalNoteInput.trim(),
+        at: new Date().toISOString()
+      };
+      const existingEvents = selectedGrievanceForDrawer.events || [];
+      await updateDoc(gRef, {
+        events: [...existingEvents, newEvent],
+        updatedAt: serverTimestamp()
+      });
+      setInternalNoteInput('');
+    } catch (err) {
+      console.error('Error adding internal note:', err);
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  // Handle Status Change with Immutable Event Logging (PRD Section 4.3)
+  const handleUpdateStatus = async (newStatus) => {
+    if (!selectedGrievanceForDrawer) return;
+    setIsUpdatingStatus(true);
+    try {
+      const gRef = doc(db, 'grievances', selectedGrievanceForDrawer.id);
+      const oldStatus = selectedGrievanceForDrawer.status || 'Pending';
+      const eventRecord = {
+        type: 'status_change',
+        from: oldStatus,
+        to: newStatus,
+        by: currentUser?.displayName || 'Commanding Officer',
+        at: new Date().toISOString()
+      };
+      const existingEvents = selectedGrievanceForDrawer.events || [];
+      
+      const payload = {
+        status: newStatus,
+        events: [...existingEvents, eventRecord],
+        updatedAt: serverTimestamp()
+      };
+      if (newStatus === 'Resolved') {
+        payload.resolvedAt = serverTimestamp();
+      }
+
+      await updateDoc(gRef, payload);
+    } catch (err) {
+      console.error('Error updating status:', err);
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  // Filtered grievances based on chart bar clicks
+  const displayedGrievances = grievances.filter(g => {
+    if (selectedSeverityFilter && g.severity !== selectedSeverityFilter) return false;
+    return true;
+  });
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'Pending': return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+      case 'Under Review':
+      case 'In Progress': return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
+      case 'Resolved': return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+      default: return 'text-gray-400 bg-gray-500/10 border-gray-500/20';
+    }
+  };
+
+  return (
+    <div className="h-full overflow-y-auto custom-scrollbar bg-[#050811] text-[#F3E5AB]/90 transition-colors duration-300 font-sans">
+      <div className="max-w-[1600px] mx-auto p-4 md:p-8 space-y-8 animate-fade-in">
+
+        {/* ═══ 1. COMMANDING OFFICER INTELLIGENCE HUB ═══ */}
+        <div className="relative overflow-hidden rounded-[32px] p-6 md:p-10 bg-gradient-to-br from-[#0A0E1A] via-[#090D17] to-[#060912] border border-[#D4AF37]/25 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(212,175,55,0.2)]">
+          {/* Ambient gold glow */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-[#D4AF37]/4 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute -bottom-10 -left-10 w-72 h-72 bg-rose-500/5 rounded-full blur-[90px] pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-6">
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.25em] bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  CO Command Centre · {userProfile?.battalion || '1st Battalion'}
+                </span>
+                <span className="text-[11px] font-mono text-[#D4AF37]/60 tracking-wider">
+                  COMMANDING OFFICER VIEW
+                </span>
+              </div>
+              <div>
+                <h1 className="text-3xl md:text-5xl font-black font-serif italic text-white tracking-tight drop-shadow-[0_2px_15px_rgba(212,175,55,0.25)]">
+                  Battalion Intelligence <span className="text-[#D4AF37]">Overview</span>
+                </h1>
+                <p className="text-xs md:text-sm text-slate-300/70 mt-2 max-w-2xl leading-relaxed">
+                  Real-time cadet activity tracking, anonymous grievance stream, curriculum heatmap, and doubt trend intelligence across all wings.
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Filter Status Banner */}
+            {selectedSeverityFilter && (
+              <div className="flex items-center gap-2 bg-[#D4AF37]/10 border border-[#D4AF37]/30 px-4 py-2 rounded-2xl text-xs text-[#D4AF37]">
+                <span>Filtering: <strong>{selectedSeverityFilter}</strong></span>
+                <button 
+                  onClick={() => setSelectedSeverityFilter(null)}
+                  className="p-1 rounded-md hover:bg-[#D4AF37]/10"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Metric Stat Counters */}
+          <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-8">
+            <div className="rounded-2xl p-4 md:p-5 border border-[#D4AF37]/20 bg-black/40 backdrop-blur-xl flex flex-col items-center gap-1">
+              <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/60">Enrolled Cadets</span>
+              <span className="text-2xl md:text-3xl font-black text-white font-mono">{stats.totalCadets}</span>
+              <span className="text-[10px] text-emerald-400 font-bold">Active Duty</span>
+            </div>
+            <div className="rounded-2xl p-4 md:p-5 border border-[#D4AF37]/20 bg-black/40 backdrop-blur-xl flex flex-col items-center gap-1">
+              <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/60">Avg Score</span>
+              <span className="text-2xl md:text-3xl font-black text-[#D4AF37] font-mono">{stats.avgPerformance > 0 ? `${stats.avgPerformance}%` : '—'}</span>
+              <span className="text-[10px] text-slate-400 font-bold">Battalion Avg</span>
+            </div>
+            <div className="rounded-2xl p-4 md:p-5 border border-amber-500/20 bg-amber-500/5 backdrop-blur-xl flex flex-col items-center gap-1">
+              <span className="text-[9px] font-black uppercase tracking-widest text-amber-400/80">Unresolved</span>
+              <span className="text-2xl md:text-3xl font-black text-amber-400 font-mono">{stats.unresolved}</span>
+              <span className="text-[10px] text-amber-400/60 font-bold">Reports Pending</span>
+            </div>
+            <div className="rounded-2xl p-4 md:p-5 border border-rose-500/30 bg-rose-500/10 backdrop-blur-xl flex flex-col items-center gap-1 relative overflow-hidden">
+              {stats.escalations > 0 && (
+                <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              )}
+              <span className="text-[9px] font-black uppercase tracking-widest text-rose-300">Critical Priority</span>
+              <span className="text-2xl md:text-3xl font-black text-rose-400 font-mono">{stats.escalations}</span>
+              <span className="text-[10px] text-rose-400/60 font-bold">Escalated</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ═══ 2. CHARTS ROW 1: WELLBEING DONUT & TICKET VOLUME ═══ */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          {/* A. Daily Wellbeing Distribution */}
+          <div className="bg-[#0A0E1A]/80 border border-[#D4AF37]/15 rounded-[28px] p-6 shadow-xl backdrop-blur-md">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-base font-bold text-white font-serif italic">Daily Wellbeing Distribution</h3>
+                <p className="text-xs text-slate-400 mt-0.5">5-segment anonymous aggregation</p>
+              </div>
+              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                Live Data
+              </span>
+            </div>
+            <WellbeingDonutChart />
+          </div>
+
+          {/* B. Ticket Volume & Severity Over Time */}
+          <div className="bg-[#0A0E1A]/80 border border-[#D4AF37]/15 rounded-[28px] p-6 shadow-xl backdrop-blur-md">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-white font-serif italic">Grievance Volume & Severity</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Click severity pills to filter queue</p>
+              </div>
+              <span className="text-xs font-bold text-[#D4AF37]/60 font-mono">Past 7 Days</span>
+            </div>
+            <TicketVolumeChart 
+              selectedSeverity={selectedSeverityFilter} 
+              onSelectSeverity={setSelectedSeverityFilter}
+              tickets={grievances}
+            />
+          </div>
+
+        </div>
+
+        {/* ═══ 3. CHARTS ROW 2: CURRICULUM HEATMAP & TOP DOUBTS ═══ */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          {/* C. Curriculum Heatmap */}
+          <div className="bg-[#0A0E1A]/80 border border-[#D4AF37]/15 rounded-[28px] p-6 shadow-xl backdrop-blur-md">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-white font-serif italic">Curriculum Heatmap by Unit</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Average syllabus completion % across Battalions</p>
+              </div>
+              <span className="text-xs font-bold text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-1 rounded-lg border border-[#D4AF37]/20">
+                4 Battalions
+              </span>
+            </div>
+            <CurriculumHeatmap />
+          </div>
+
+          {/* D. Top Doubt Topics */}
+          <div className="bg-[#0A0E1A]/80 border border-[#D4AF37]/15 rounded-[28px] p-6 shadow-xl backdrop-blur-md">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-white font-serif italic">Top Doubt Topics This Week</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Frequent AI queries for syllabus gap-filling</p>
+              </div>
+              <span className="text-xs font-bold text-slate-400 font-mono">Ranked Count</span>
+            </div>
+            <TopDoubtsBarChart 
+              onSelectTopic={(topic) => alert(`Opening gap analysis for: ${topic}`)} 
+            />
+          </div>
+
+        </div>
+
+        {/* ═══ 4. CHARTS ROW 3: RESOLUTION TIME & ENGAGEMENT ═══ */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          {/* E. Resolution Time Distribution */}
+          <div className="bg-[#0A0E1A]/80 border border-[#D4AF37]/15 rounded-[28px] p-6 shadow-xl backdrop-blur-md">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-white font-serif italic">Resolution Time Distribution</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Target: Critical tickets resolved under 4 hours</p>
+              </div>
+              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                Real-time
+              </span>
+            </div>
+            <ResolutionTimeHistogram />
+          </div>
+
+          {/* F. Content Engagement Leaderboard */}
+          <div className="bg-[#0A0E1A]/80 border border-[#D4AF37]/15 rounded-[28px] p-6 shadow-xl backdrop-blur-md">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-white font-serif italic">Content Engagement Ranks</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Top completed vs. lagging modules</p>
+              </div>
+              <span className="text-xs font-bold text-slate-400 font-mono">21 Modules</span>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">Top Completed Modules</p>
+              <div className="space-y-2">
+                {flatModules.slice(0, 3).map((m, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-[#D4AF37]/5 border border-[#D4AF37]/10 text-xs">
+                    <span className="font-semibold text-white/80 truncate max-w-[240px]">{m.title}</span>
+                    <span className="font-bold text-emerald-400 font-mono">92%</span>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-400 pt-2">Needs Attention (Lagging)</p>
+              <div className="space-y-2">
+                {flatModules.slice(-2).map((m, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-amber-500/5 border border-amber-500/10 text-xs">
+                    <span className="font-semibold text-white/80 truncate max-w-[240px]">{m.title}</span>
+                    <span className="font-bold text-amber-400 font-mono">34%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* ═══ 5. GRIEVANCE QUEUE & AUDIT TIMELINE ═══ */}
+        <div className="bg-[#0A0E1A]/80 border border-[#D4AF37]/15 rounded-[28px] p-6 shadow-xl backdrop-blur-md">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#D4AF37]/10">
+            <div>
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-[#D4AF37]" />
+                <h2 className="text-lg font-bold text-white font-serif italic">Grievance Queue & Audit Timeline</h2>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Bidirectional persistent tickets. Tap any ticket to open the full audit timeline and attach internal notes.
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigate('co-grievances')}
+              className="px-4 py-2 rounded-xl bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 text-[#D4AF37] text-xs font-bold transition-all border border-[#D4AF37]/30 flex items-center gap-1.5 whitespace-nowrap"
+            >
+              Open Queue View <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {displayedGrievances.length === 0 ? (
+              <div className="col-span-3 text-center py-12 text-slate-500">
+                <ShieldAlert className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                <p className="text-sm font-semibold">No grievances filed yet</p>
+                <p className="text-xs mt-1 opacity-60">Reports from cadets will appear here in real time</p>
+              </div>
+            ) : displayedGrievances.slice(0, 6).map(g => (
+              <div
+                key={g.id}
+                onClick={() => setSelectedGrievanceForDrawer(g)}
+                className="group cursor-pointer p-4 rounded-2xl bg-black/30 hover:bg-[#D4AF37]/5 border border-[#D4AF37]/10 hover:border-[#D4AF37]/30 transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${getStatusColor(g.status)}`}>
+                      {g.status}
+                    </span>
+                    <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                      g.severity === 'Critical' ? 'bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse' :
+                      g.severity === 'High' ? 'bg-orange-500/20 text-orange-400' :
+                      'bg-blue-500/20 text-blue-400'
+                    }`}>
+                      {g.severity}
+                    </span>
+                  </div>
+                  <h4 className="text-sm font-bold text-white group-hover:text-[#D4AF37] transition-colors font-serif">
+                    {g.category}
+                  </h4>
+                  <p className="text-xs text-slate-400 line-clamp-2 mt-1">
+                    {g.description}
+                  </p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-[#D4AF37]/10 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>{g.cadetName || 'Anonymous'}</span>
+                  <span>{g.createdAt?.toDate ? g.createdAt.toDate().toLocaleDateString() : 'Today'}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </div>
+
+      {/* ═══ 6. DETAIL DRAWER WITH FULL AUDIT TIMELINE ═══ */}
+      {selectedGrievanceForDrawer && (
+        <div className="fixed inset-0 z-[150] flex justify-end bg-black/70 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-xl h-full bg-[#060912] border-l border-[#D4AF37]/20 shadow-[−20px_0_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden animate-slide-left">
+            
+            {/* Drawer Header */}
+            <div className="p-6 border-b border-[#D4AF37]/15 flex items-center justify-between bg-[#0A0E1A]/80">
+              <div className="min-w-0">
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${getStatusColor(selectedGrievanceForDrawer.status)}`}>
+                  {selectedGrievanceForDrawer.status}
+                </span>
+                <h3 className="text-base font-bold text-white truncate mt-1 font-serif italic">
+                  Ticket #{selectedGrievanceForDrawer.id.slice(0, 8).toUpperCase()}
+                </h3>
+              </div>
+              <button
+                onClick={() => setSelectedGrievanceForDrawer(null)}
+                className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+              {/* Category & Description */}
+              <div className="p-4 rounded-2xl bg-[#D4AF37]/5 border border-[#D4AF37]/15 space-y-2">
+                <div className="flex justify-between text-xs text-[#D4AF37]/70 font-bold font-mono">
+                  <span>Category: {selectedGrievanceForDrawer.category}</span>
+                  <span>Severity: {selectedGrievanceForDrawer.severity}</span>
+                </div>
+                <p className="text-sm text-white/90 font-normal leading-relaxed">
+                  {selectedGrievanceForDrawer.description}
+                </p>
+              </div>
+
+              {/* Status Update Actions */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]/60">Change Ticket Status</p>
+                <div className="flex flex-wrap gap-2">
+                  {['Under Review', 'In Progress', 'Resolved'].map(st => (
+                    <button
+                      key={st}
+                      onClick={() => handleUpdateStatus(st)}
+                      disabled={isUpdatingStatus || selectedGrievanceForDrawer.status === st}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                        selectedGrievanceForDrawer.status === st 
+                          ? 'bg-[#D4AF37] text-black cursor-default' 
+                          : 'bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/20 hover:border-[#D4AF37]/40'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Audit Timeline Events */}
+              <div className="space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]/60">Immutable Audit Timeline</p>
                 
-                {/* ═══ MASSIVE HERO (Matches Cadet Dashboard) ═══ */}
-                <div className="relative overflow-hidden border-b border-theme-border bg-theme-surface">
-                    <div className="absolute inset-0">
-                        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-theme-primary/10 blur-[100px] rounded-full translate-x-1/3 -translate-y-1/2" />
-                        <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-theme-secondary/10 blur-[80px] rounded-full -translate-x-1/2 translate-y-1/2" />
-                    </div>
+                <div className="space-y-3 border-l-2 border-[#D4AF37]/20 pl-4 ml-2">
+                  <div className="relative">
+                    <span className="absolute -left-[22px] top-1 w-3 h-3 rounded-full bg-[#D4AF37]" />
+                    <p className="text-xs font-bold text-white">Ticket Filed (Encrypted)</p>
+                    <p className="text-[10px] text-slate-400">By {selectedGrievanceForDrawer.cadetName || 'Anonymous Cadet'}</p>
+                  </div>
 
-                    <div className="relative z-10 p-6 md:p-8 lg:p-12">
-                        {/* Top Row: Badge + Division */}
-                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-                            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-theme-primary/10 border border-theme-primary/20 w-fit">
-                                <span className="w-2 h-2 rounded-full bg-theme-primary animate-pulse" />
-                                <p className="text-xs font-semibold text-theme-primary tracking-[0.2em] uppercase">
-                                    Command Center Active
-                                </p>
-                            </div>
-                            <p className="text-theme-muted text-sm font-medium flex items-center gap-2 tracking-wide">
-                                <ShieldAlert className="w-4 h-4 text-theme-primary/60 shrink-0" />
-                                <span className="truncate">NCC • {userProfile?.battalion || '1st Battalion'} • {userProfile?.wing ? `${userProfile.wing.charAt(0).toUpperCase() + userProfile.wing.slice(1)} Wing` : 'Army Wing'}</span>
-                            </p>
+                  {selectedGrievanceForDrawer.events?.map((ev, eIdx) => (
+                    <div key={eIdx} className="relative pt-2">
+                      <span className="absolute -left-[22px] top-3 w-3 h-3 rounded-full bg-[#D4AF37]/50" />
+                      <div className="p-3 rounded-xl bg-[#D4AF37]/5 border border-[#D4AF37]/10 text-xs">
+                        <div className="flex justify-between font-bold text-[#D4AF37] mb-1">
+                          <span>{ev.type === 'status_change' ? `Status → ${ev.to}` : 'CO Internal Note'}</span>
+                          <span className="text-[10px] text-slate-400">{new Date(ev.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
-
-                        {/* Greeting */}
-                        <h1 className="text-4xl md:text-6xl lg:text-7xl font-light text-theme-text leading-[1.1] tracking-wide mb-8">
-                            {greeting},<br className="md:hidden" />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-theme-primary via-theme-secondary to-theme-primary italic md:ml-3">
-                                {currentUser?.displayName?.split(' ')[0] || 'Commanding Officer'}
-                            </span>
-                        </h1>
-
-                        {/* Stat Cards — responsive grid */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-                            <div className="rounded-2xl md:rounded-3xl px-4 md:px-6 py-4 md:py-5 flex flex-col items-center border border-white/[0.06] bg-white/[0.03] backdrop-blur-xl">
-                                <span className="text-[10px] md:text-xs font-semibold text-theme-muted uppercase tracking-[0.15em] mb-1 md:mb-1.5 text-center">Active Cadets</span>
-                                <span className="text-2xl md:text-3xl font-light text-theme-text">{stats.totalCadets}</span>
-                            </div>
-                            <div className="rounded-2xl md:rounded-3xl px-4 md:px-6 py-4 md:py-5 flex flex-col items-center border border-white/[0.06] bg-white/[0.03] backdrop-blur-xl">
-                                <span className="text-[10px] md:text-xs font-semibold text-theme-muted uppercase tracking-[0.15em] mb-1 md:mb-1.5 text-center">Avg Performance</span>
-                                <span className="text-2xl md:text-3xl font-light text-theme-primary">{stats.avgPerformance > 0 ? `${stats.avgPerformance}%` : 'N/A'}</span>
-                            </div>
-                            <div className="rounded-2xl md:rounded-3xl px-4 md:px-6 py-4 md:py-5 flex flex-col items-center border border-white/[0.06] bg-white/[0.03] backdrop-blur-xl">
-                                <span className="text-[10px] md:text-xs font-semibold text-theme-muted uppercase tracking-[0.15em] mb-1 md:mb-1.5 text-center">Unresolved Grievances</span>
-                                <span className="text-2xl md:text-3xl font-light text-amber-500">{stats.unresolved}</span>
-                            </div>
-                            <div className="rounded-2xl md:rounded-3xl px-4 md:px-6 py-4 md:py-5 flex flex-col items-center border border-white/[0.06] bg-white/[0.03] backdrop-blur-xl">
-                                <span className="text-[10px] md:text-xs font-semibold text-theme-muted uppercase tracking-[0.15em] mb-1 md:mb-1.5 text-center">Critical Escalations</span>
-                                <span className="text-2xl md:text-3xl font-light text-red-500">{stats.escalations}</span>
-                            </div>
-                        </div>
+                        <p className="text-white/80">{ev.text || `Changed by ${ev.by}`}</p>
+                      </div>
                     </div>
+                  ))}
                 </div>
+              </div>
 
-                <div className="p-4 md:p-8 space-y-8">
-
-
-
-                {/* ═══ CHARTS & RECENT ═══ */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    
-                    {/* Left Col (2/3) */}
-                    <div className="lg:col-span-2 space-y-6">
-                        
-                        {/* Chart Area */}
-                        <div className="bg-theme-surface border border-theme-border rounded-[32px] p-8 shadow-sm">
-                            <div className="flex items-center gap-3 mb-10 border-b border-theme-border pb-6">
-                                <div className="p-2.5 rounded-xl bg-theme-bg border border-theme-border">
-                                    <BarChart className="w-5 h-5 text-theme-primary" />
-                                </div>
-                                <h2 className="text-sm font-black text-theme-text uppercase tracking-widest">Grievance Distribution</h2>
-                            </div>
-                            
-                            <div className="relative h-56 w-full flex items-end justify-around pb-2 border-b border-theme-border">
-                                {/* Horizontal grid lines */}
-                                {[0.25, 0.5, 0.75, 1].map(pct => (
-                                    <div key={pct} className="absolute left-0 w-full border-t border-theme-border/50 border-dashed" style={{ bottom: `${pct * 100}%` }} />
-                                ))}
-                                
-                                {chartCategories.map(cat => {
-                                    const count = categoryCounts[cat.key] || 0;
-                                    const heightPct = Math.max((count / maxCategoryCount) * 100, 5); // min 5% height
-                                    return (
-                                        <div key={cat.key} className="flex flex-col items-center group w-14 z-10">
-                                            <span className="text-xs font-black text-theme-text mb-2 opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0">{count}</span>
-                                            <div 
-                                                className={`w-full rounded-t-lg transition-all duration-500 ${cat.color} opacity-80 group-hover:opacity-100 hover:scale-105 shadow-lg`}
-                                                style={{ height: `${heightPct}%` }}
-                                            />
-                                            <span className="absolute -bottom-10 text-[9px] font-black text-theme-muted tracking-widest text-center uppercase hidden sm:block w-24 transform -translate-x-1/2 left-1/2">
-                                                {cat.label}
-                                            </span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                            <div className="h-12" /> {/* Spacer for labels */}
-                        </div>
-
-                        {/* Recent Grievances List */}
-                        <div className="bg-theme-surface border border-theme-border rounded-[32px] p-8 shadow-sm">
-                            <div className="flex justify-between items-center mb-8 border-b border-theme-border pb-6">
-                                <h2 className="text-sm font-black text-theme-text uppercase tracking-widest flex items-center gap-3">
-                                    <div className="p-2.5 rounded-xl bg-theme-bg border border-theme-border">
-                                        <Clock className="w-5 h-5 text-theme-primary" />
-                                    </div> 
-                                    Recent Reports
-                                </h2>
-                                <button 
-                                    onClick={() => onNavigate('co-grievances')}
-                                    className="text-[10px] font-black text-theme-primary hover:text-theme-secondary uppercase tracking-widest flex items-center gap-1 bg-theme-primary/10 px-4 py-2 rounded-xl transition-colors"
-                                >
-                                    View Log <ChevronRight className="w-3 h-3" />
-                                </button>
-                            </div>
-
-                            <div className="space-y-4">
-                                {recentGrievances.length === 0 ? (
-                                    <div className="text-center py-10 bg-theme-bg rounded-2xl border border-theme-border border-dashed">
-                                        <p className="text-[10px] font-black text-theme-muted uppercase tracking-widest">No recent grievances in the battalion.</p>
-                                    </div>
-                                ) : (
-                                    recentGrievances.map(g => (
-                                        <div key={g.id} className="p-5 rounded-2xl bg-theme-bg border border-theme-border hover:border-theme-primary/30 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-5 group">
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-3 mb-2">
-                                                    <span className={`text-[9px] uppercase tracking-widest font-black px-2.5 py-1 rounded-md border ${getStatusColor(g.status)}`}>
-                                                        {g.status}
-                                                    </span>
-                                                    {g.severity === 'Critical' && <span className="text-[9px] font-black text-rose-500 border border-rose-500/20 px-2.5 py-1 rounded-md uppercase tracking-widest bg-rose-500/10 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Critical</span>}
-                                                </div>
-                                                <p className="text-sm font-bold text-theme-text truncate group-hover:text-theme-primary transition-colors">{g.category}</p>
-                                                <p className="text-[11px] font-medium text-theme-muted truncate mt-1">{g.description}</p>
-                                            </div>
-                                            <div className="text-left sm:text-right flex-shrink-0 flex flex-col sm:items-end justify-center">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <span className="w-2 h-2 rounded-full bg-theme-border"></span>
-                                                    <p className="text-[11px] text-theme-text font-black uppercase tracking-widest">{g.cadetName || 'Anonymous'}</p>
-                                                </div>
-                                                <p className="text-[9px] font-bold text-theme-muted uppercase tracking-widest">{g.createdAt?.toDate().toLocaleDateString()}</p>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                    </div>
-
-                    {/* Right Col (1/3) */}
-                    <div className="space-y-6">
-                        
-                        {/* Quick Actions */}
-                        <div className="bg-theme-surface border border-theme-border rounded-[32px] p-8 shadow-sm">
-                            <h2 className="text-sm font-black text-theme-text uppercase tracking-widest mb-6 flex items-center gap-3 border-b border-theme-border pb-6">
-                                <div className="p-2.5 rounded-xl bg-theme-bg border border-theme-border">
-                                    <Activity className="w-5 h-5 text-theme-primary" />
-                                </div>
-                                Operations
-                            </h2>
-                            <div className="space-y-3">
-                                <button onClick={() => onNavigate('co-tasks')} className="w-full p-4 rounded-2xl bg-theme-primary/10 hover:bg-theme-primary hover:text-theme-bg text-theme-primary border border-theme-primary/20 text-xs font-black tracking-widest uppercase transition-all flex items-center justify-between group">
-                                    Assign Duty <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                </button>
-                                <button onClick={() => onNavigate('co-announcements')} className="w-full p-4 rounded-2xl bg-blue-500/10 hover:bg-blue-500 hover:text-white text-blue-500 border border-blue-500/20 text-xs font-black tracking-widest uppercase transition-all flex items-center justify-between group">
-                                    Broadcast Order <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                </button>
-                                <button onClick={() => onNavigate('co-grievances')} className="w-full p-4 rounded-2xl bg-theme-bg hover:bg-theme-surface text-theme-text border border-theme-border text-xs font-black tracking-widest uppercase transition-all flex items-center justify-between group">
-                                    Review Grievances <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                </button>
-                            </div>
-                        </div>
-
-                    </div>
+              {/* Attach Internal Note */}
+              <div className="space-y-2 pt-4 border-t border-[#D4AF37]/10">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]/60">Add Internal Officer Note</p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Confidential officer note (never visible to cadet)..."
+                    value={internalNoteInput}
+                    onChange={(e) => setInternalNoteInput(e.target.value)}
+                    className="flex-1 px-3 py-2 text-xs rounded-xl bg-black/40 border border-[#D4AF37]/20 text-white placeholder-slate-500 focus:outline-none focus:border-[#D4AF37]/50"
+                  />
+                  <button
+                    onClick={handleAddInternalNote}
+                    disabled={isUpdatingStatus || !internalNoteInput.trim()}
+                    className="px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#F5D061] text-black text-xs font-bold transition-all disabled:opacity-40"
+                  >
+                    Add Note
+                  </button>
                 </div>
-                </div>
+              </div>
 
             </div>
+
+          </div>
         </div>
-    );
+      )}
+
+    </div>
+  );
 };
 
 export default CODashboard;

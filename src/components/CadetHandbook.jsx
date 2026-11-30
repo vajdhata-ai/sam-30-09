@@ -181,31 +181,32 @@ const CadetHandbook = () => {
     const activeSection = HANDBOOK_SECTIONS.find(s => s.id === activeSectionId);
 
     return (
-        <div className="flex-1 flex flex-col h-full bg-theme-bg overflow-hidden relative font-sans">
+        <div className="flex-1 flex flex-col h-full bg-[#050811] overflow-hidden relative font-sans">
             
-            {/* Header Banner */}
-            <div className="w-full bg-theme-surface border-b border-theme-border py-4 px-6 flex items-center justify-between z-20 shadow-sm relative overflow-hidden">
-                <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-theme-primary/10 to-transparent pointer-events-none" />
+            {/* ═══ LUXURY HEADER ═══ */}
+            <div className="w-full bg-[#0A0E1A]/95 border-b border-[#D4AF37]/20 py-4 px-6 flex items-center justify-between z-20 shadow-[0_4px_30px_rgba(0,0,0,0.5)] relative overflow-hidden backdrop-blur-xl flex-shrink-0">
+                {/* Ambient gold streak */}
+                <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-[#D4AF37]/5 to-transparent pointer-events-none" />
                 <div className="flex items-center gap-4 relative z-10">
                     <button 
-                        className="md:hidden p-2 bg-theme-bg rounded-lg border border-theme-border text-theme-text"
+                        className="md:hidden p-2 bg-[#D4AF37]/10 rounded-lg border border-[#D4AF37]/20 text-[#D4AF37]"
                         onClick={() => setIsSidebarOpen(true)}
                     >
                         <Menu className="w-5 h-5" />
                     </button>
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-theme-primary/15 border border-theme-primary/30 rounded-xl flex items-center justify-center text-theme-primary shadow-[0_0_15px_rgba(var(--theme-primary),0.3)]">
+                        <div className="w-10 h-10 bg-[#D4AF37]/10 border border-[#D4AF37]/30 rounded-xl flex items-center justify-center text-[#D4AF37] shadow-[0_0_15px_rgba(212,175,55,0.2)]">
                             <BookOpen className="w-5 h-5" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-black text-theme-text tracking-wide uppercase">Cadet Handbook</h1>
-                            <p className="text-[10px] uppercase font-bold tracking-widest text-theme-muted">Field Manual v2.0</p>
+                            <h1 className="text-xl font-black text-white tracking-wide uppercase font-serif">Cadet Handbook</h1>
+                            <p className="text-[10px] uppercase font-bold tracking-widest text-[#D4AF37]/50">Field Manual v2.0 · NCC Standard</p>
                         </div>
                     </div>
                 </div>
-                <div className="hidden md:flex items-center gap-3 relative z-10 bg-theme-bg/50 px-4 py-2 rounded-xl border border-theme-border">
-                    <Shield className="w-4 h-4 text-theme-primary" />
-                    <span className="text-xs font-bold text-theme-text uppercase tracking-widest">Unity and Discipline</span>
+                <div className="hidden md:flex items-center gap-3 relative z-10 bg-[#D4AF37]/5 px-4 py-2 rounded-xl border border-[#D4AF37]/15">
+                    <Shield className="w-4 h-4 text-[#D4AF37]" />
+                    <span className="text-xs font-bold text-[#D4AF37]/80 uppercase tracking-widest">Unity and Discipline</span>
                 </div>
             </div>
 
@@ -214,19 +215,19 @@ const CadetHandbook = () => {
                 {/* Mobile Sidebar Overlay */}
                 {isSidebarOpen && (
                     <div 
-                        className="fixed inset-0 bg-black/60 z-40 md:hidden backdrop-blur-sm"
+                        className="fixed inset-0 bg-black/70 z-40 md:hidden backdrop-blur-sm"
                         onClick={() => setIsSidebarOpen(false)}
                     />
                 )}
 
-                {/* Sidebar Index */}
+                {/* ═══ SIDEBAR INDEX ═══ */}
                 <div className={`
-                    absolute md:static inset-y-0 left-0 z-50 w-72 bg-theme-surface border-r border-theme-border transform transition-transform duration-300 ease-in-out flex flex-col
+                    absolute md:static inset-y-0 left-0 z-50 w-72 bg-[#060912] border-r border-[#D4AF37]/15 transform transition-transform duration-300 ease-in-out flex flex-col
                     ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
                 `}>
-                    <div className="p-4 border-b border-theme-border flex items-center justify-between bg-theme-bg/30">
-                        <span className="text-xs font-bold text-theme-muted uppercase tracking-widest">Table of Contents</span>
-                        <button className="md:hidden text-theme-muted" onClick={() => setIsSidebarOpen(false)}>
+                    <div className="p-4 border-b border-[#D4AF37]/15 flex items-center justify-between bg-[#0A0E1A]/60">
+                        <span className="text-xs font-bold text-[#D4AF37]/60 uppercase tracking-widest">Table of Contents</span>
+                        <button className="md:hidden text-[#D4AF37]/50 hover:text-[#D4AF37]" onClick={() => setIsSidebarOpen(false)}>
                             <X className="w-5 h-5" />
                         </button>
                     </div>
@@ -244,55 +245,60 @@ const CadetHandbook = () => {
                                         setIsSidebarOpen(false);
                                     }}
                                     className={`
-                                        w-full flex items-center gap-3 px-6 py-3 text-left transition-all relative
-                                        ${isActive ? 'bg-theme-primary/10 text-theme-primary' : 'text-theme-muted hover:bg-theme-surface hover:text-theme-text'}
+                                        w-full flex items-center gap-3 px-6 py-3 text-left transition-all relative group
+                                        ${isActive ? 'bg-[#D4AF37]/10 text-[#D4AF37]' : 'text-slate-400 hover:bg-[#D4AF37]/5 hover:text-white'}
                                     `}
                                 >
-                                    {isActive && <div className="absolute left-0 top-0 bottom-0 w-1 bg-theme-primary shadow-[0_0_10px_rgba(var(--theme-primary),1)]" />}
+                                    {isActive && <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.8)]" />}
                                     
-                                    <div className="flex-shrink-0 opacity-80">
+                                    <div className={`flex-shrink-0 ${isActive ? 'text-[#D4AF37]' : 'text-slate-500 group-hover:text-[#D4AF37]/60'} transition-colors`}>
                                         <Icon className="w-4 h-4" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <span className={`text-sm font-bold truncate block ${isActive ? 'text-theme-primary' : ''}`}>
+                                        <span className={`text-sm font-bold truncate block ${isActive ? 'text-[#D4AF37]' : ''}`}>
                                             {idx + 1}. {section.title}
                                         </span>
                                     </div>
-                                    {isActive && <ChevronRight className="w-4 h-4 opacity-50" />}
+                                    {isActive && <ChevronRight className="w-4 h-4 text-[#D4AF37]/50" />}
                                 </button>
                             );
                         })}
                     </div>
                 </div>
 
-                {/* Content Area */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar bg-theme-bg relative">
+                {/* ═══ CONTENT AREA ═══ */}
+                <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#050811] relative">
                     <div className="max-w-4xl mx-auto p-6 md:p-10 lg:p-14">
                         
                         {/* Chapter Header */}
-                        <div className="mb-10 pb-6 border-b-2 border-theme-border relative">
-                            <div className="absolute -bottom-[2px] left-0 w-24 h-[2px] bg-theme-primary" />
+                        <div className="mb-10 pb-6 border-b border-[#D4AF37]/15 relative">
+                            <div className="absolute -bottom-[1px] left-0 w-24 h-[1px] bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.6)]" />
                             <div className="flex items-center gap-4 mb-4">
-                                <div className="w-12 h-12 bg-theme-surface border border-theme-border rounded-2xl flex items-center justify-center text-theme-muted shadow-inner">
+                                <div className="w-12 h-12 bg-[#D4AF37]/10 border border-[#D4AF37]/25 rounded-2xl flex items-center justify-center text-[#D4AF37] shadow-[0_0_20px_rgba(212,175,55,0.1)]">
                                     <activeSection.icon className="w-6 h-6" />
                                 </div>
-                                <span className="text-sm font-bold text-theme-primary tracking-widest uppercase">
-                                    Chapter {HANDBOOK_SECTIONS.findIndex(s => s.id === activeSectionId) + 1}
-                                </span>
+                                <div>
+                                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D4AF37]/60">
+                                        Chapter {HANDBOOK_SECTIONS.findIndex(s => s.id === activeSectionId) + 1} of {HANDBOOK_SECTIONS.length}
+                                    </span>
+                                    <p className="text-xs text-slate-400 mt-0.5">NCC Field Manual · Ministry of Defence</p>
+                                </div>
                             </div>
-                            {/* The title is technically inside the markdown content now, but we keep this structural header for aesthetics */}
                         </div>
 
-                        {/* Content Body using MarkdownDisplay */}
-                        <div className="bg-theme-surface/30 rounded-3xl p-6 md:p-10 border border-theme-border/50 shadow-sm relative">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-theme-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-                            <MarkdownDisplay content={activeSection.content} />
+                        {/* Content Body */}
+                        <div className="bg-[#0A0E1A]/60 rounded-3xl p-6 md:p-10 border border-[#D4AF37]/10 shadow-[0_8px_40px_rgba(0,0,0,0.5)] relative overflow-hidden">
+                            {/* Subtle ambient */}
+                            <div className="absolute top-0 right-0 w-40 h-40 bg-[#D4AF37]/3 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+                            <div className="relative z-10">
+                                <MarkdownDisplay content={activeSection.content} />
+                            </div>
                         </div>
                         
                         {/* Footer Navigation */}
-                        <div className="mt-10 flex justify-between items-center text-sm font-bold text-theme-muted">
-                            <div>SAMVADA NCC PORTAL</div>
-                            <div className="uppercase tracking-widest">END OF CHAPTER</div>
+                        <div className="mt-10 flex justify-between items-center">
+                            <div className="text-[11px] font-mono text-[#D4AF37]/30 uppercase tracking-widest">SAMVADA NCC PORTAL</div>
+                            <div className="text-[11px] font-mono text-[#D4AF37]/30 uppercase tracking-widest">END OF CHAPTER</div>
                         </div>
 
                     </div>
