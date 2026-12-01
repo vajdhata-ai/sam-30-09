@@ -29,9 +29,10 @@ export const verifyToken = async (req, res, next) => {
             });
         }
 
-        // "Fix them once and for all": Allow local development to proceed even if token fails
-        // This is safe because production checks process.env.NODE_ENV
-        if (process.env.NODE_ENV !== 'production') {
+        // Local development may proceed without a token.
+        // Explicitly excluded from Vercel so a misconfigured NODE_ENV can never
+        // turn this into an unauthenticated production endpoint.
+        if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
             console.log('--- DEVELOPMENT BYPASS: Proceeding without valid token ---');
             req.user = { id: 'local-dev-user', name: 'Developer', email: 'dev@local' };
             return next();

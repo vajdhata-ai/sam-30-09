@@ -8,7 +8,7 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
+                sans: ['ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
                 serif: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
                 display: ['"Playfair Display"', '"Cormorant Garamond"', 'Georgia', 'serif'],
                 mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],

@@ -3,6 +3,7 @@ import fetch from 'node-fetch';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { verifyToken } from '../middleware/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -137,12 +138,13 @@ router.post('/tts', async (req, res) => {
 
 /**
  * POST /api/ai/tts-proxy
- * Proxies arbitrary requests to Sarvam to bypass CORS, allowing frontend to manage keys.
+ * Authenticated proxy to Sarvam. The key is server-side; the browser sends only
+ * its Firebase ID token, so a copied curl command cannot spend our quota.
  */
-router.post('/tts-proxy', async (req, res) => {
+router.post('/tts-proxy', verifyToken, async (req, res) => {
     try {
-        const apiKey = req.headers['api-subscription-key'];
-        if (!apiKey) return res.status(401).json({ error: "Missing API Key" });
+        const apiKey = SARVAM_API_KEY;
+        if (!apiKey) return res.status(503).json({ error: "Text-to-speech is not configured" });
 
         const response = await fetch(SARVAM_TTS_URL, {
             method: 'POST',

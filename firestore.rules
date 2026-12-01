@@ -17,21 +17,28 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // userRoles: users read their own, COs can read all
+    // userRoles: a cadet may never promote themselves.
+    // Reads were open to every signed-in user, which exposed the whole unit roster.
     match /userRoles/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && isOwner(userId);
+      allow read: if isAuthenticated() && (isOwner(userId) || isCO());
+      allow create: if isAuthenticated() && isOwner(userId)
+                    && request.resource.data.role == 'cadet';
+      // A user may edit their own document only if the role itself is unchanged.
+      allow update: if isAuthenticated() && (
+        isCO() || (isOwner(userId) && request.resource.data.role == resource.data.role)
+      );
+      allow delete: if false;
     }
 
-    // userProfiles: users manage their own, COs read all
+    // userProfiles: own record or CO
     match /userProfiles/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isAuthenticated() && (isOwner(userId) || isCO());
       allow write: if isAuthenticated() && isOwner(userId);
     }
 
     // users collection (legacy profile compat)
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isAuthenticated() && (isOwner(userId) || isCO());
       allow write: if isAuthenticated() && isOwner(userId);
     }
     

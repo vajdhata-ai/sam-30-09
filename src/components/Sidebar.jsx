@@ -264,6 +264,15 @@ const Sidebar = ({ currentView, setCurrentView, isSidebarOpen, setIsSidebarOpen,
 
                     {/* â•â•â• Footer Actions â•â•â• */}
                     <div className="p-3 space-y-1.5 border-t border-white/[0.06]">
+                        {/* Legal */}
+                        {!isCollapsed && (
+                            <div className="px-2 pb-1 flex flex-wrap gap-x-3 gap-y-1 text-[9px] uppercase tracking-[0.18em] text-theme-muted/60">
+                                <button onClick={() => setCurrentView('privacy-policy')} className="hover:text-theme-primary transition-colors">Privacy</button>
+                                <button onClick={() => setCurrentView('terms-conditions')} className="hover:text-theme-primary transition-colors">Terms</button>
+                                <button onClick={() => setCurrentView('cookie-policy')} className="hover:text-theme-primary transition-colors">Cookies</button>
+                            </div>
+                        )}
+
                         {/* Settings */}
                         <button
                             title="Settings"

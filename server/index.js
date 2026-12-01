@@ -30,8 +30,16 @@ dotenv.config(); // Also load root .env for any missing vars
 const app = express();
 const PORT = process.env.PORT || 5050; // Consolidated to port 5050
 
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // correct client IPs behind Vercel's proxy, so rate limits are per-client
+
 // Security Middleware
-app.use(helmet()); // Set security HTTP headers
+app.use(helmet({
+    // The SPA sends its own CSP from vercel.json; a second one here would conflict
+    contentSecurityPolicy: false,
+    // Media in /content-media is consumed by the app from a different origin
+    crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
 app.use(xss()); // Prevent XSS attacks
 app.use(hpp()); // Prevent HTTP Parameter Pollution
 
@@ -64,11 +72,29 @@ app.use('/api/ai/podcast', createLimiter(30, 15));
 app.use('/api/ai/groq', createLimiter(100, 15));
 app.use('/api/ai/generate-paper', createLimiter(30, 15));
 
-// CORS Configuration
+// CORS Configuration — deny by default.
+// The previous `|| true` meant "allow every origin" whenever ALLOWED_ORIGINS was
+// unset, which in production is a wide-open door.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || process.env.APP_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
+const isOriginAllowed = (origin) => {
+    if (!origin) return true; // same-origin and server-to-server requests send no Origin
+    if (allowedOrigins.includes(origin)) return true;
+    // Loopback is permitted in development only
+    if (process.env.NODE_ENV !== 'production') {
+        return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    }
+    return false;
+};
+
 const corsOptions = {
-    origin: process.env.NODE_ENV === 'production'
-        ? process.env.ALLOWED_ORIGINS?.split(',') || true
-        : ['http://localhost:8080', 'http://localhost:8081', 'http://localhost:8082', 'http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:8080'],
+    origin(origin, callback) {
+        if (isOriginAllowed(origin)) return callback(null, true);
+        return callback(new Error('Not allowed by CORS'));
+    },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true
@@ -98,6 +124,31 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/ai', ttsRoutes);
+
+// Unknown API paths get JSON, never the SPA shell
+app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'Not found' });
+});
+
+// Last-resort error handler: log the detail, return none of it
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+    console.error('[Unhandled]', err?.stack || err?.message || err);
+
+    if (err?.message === 'Not allowed by CORS') {
+        return res.status(403).json({ error: 'Origin not allowed' });
+    }
+
+    const bodyTooLarge = err?.type === 'entity.too.large';
+    if (bodyTooLarge) {
+        return res.status(413).json({ error: 'Request body too large' });
+    }
+
+    res.status(err?.status && err.status < 500 ? err.status : 500).json({
+        error: process.env.NODE_ENV === 'production'
+            ? 'Something went wrong on our side.'
+            : (err?.message || 'Server error')
+    });
+});
 
 // Serve static files in production
 if (process.env.NODE_ENV === 'production') {

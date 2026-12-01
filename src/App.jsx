@@ -17,7 +17,7 @@ import QuizAssessment from './components/QuizAssessment';
 import Login from './components/Login';
 import Signup from './components/Signup';
 import Settings from './components/Settings';
-import { Bot, GraduationCap, FileText, Menu, LogIn, FilePlus, Mic, Sparkles, ClipboardList, Settings as SettingsIcon, RefreshCw, Video, Eye, Trophy, Swords, Youtube, Play, Pause, X, Radio, Search, Home, BookOpen, ArrowRight, Shield, Compass, Target, Users, Award, Download } from './components/Icons';
+import { ChevronLeft, Bot, GraduationCap, FileText, Menu, LogIn, FilePlus, Mic, Sparkles, ClipboardList, Settings as SettingsIcon, RefreshCw, Video, Eye, Trophy, Swords, Youtube, Play, Pause, X, Radio, Search, Home, BookOpen, ArrowRight, Shield, Compass, Target, Users, Award, Download } from './components/Icons';
 
 import { useRetryableFetch } from './utils/api';
 import SamplePaperGenerator from './components/SamplePaperGenerator';
@@ -39,6 +39,9 @@ import Quartermaster from './components/Quartermaster';
 import Leaderboard from './components/Leaderboard';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsAndConditions from './components/TermsAndConditions';
+import CookiePolicy from './components/CookiePolicy';
+import ComingSoon from './components/ComingSoon';
+import { isRouteEnabled, featureLabelFor } from './config/features';
 import { CurriculumProvider } from './contexts/CurriculumContext';
 import { ContentLibrary } from './components/ContentLibrary/ContentLibrary';
 import TacticalTheater from './components/TacticalTheater';
@@ -154,6 +157,7 @@ const AppContent = () => {
         }
     });
     const [showOnboarding, setShowOnboarding] = useState(false);
+    const [landingLegal, setLandingLegal] = useState(null);
     const [hasVisited, setHasVisited] = useState(() => localStorage.getItem('hasVisited') === 'true');
     const [assessmentContext, setAssessmentContext] = useState(null);
 
@@ -244,6 +248,16 @@ const AppContent = () => {
     };
 
     const renderContent = () => {
+        // Unfinished modules render an honest holding page, never a broken screen
+        if (!isRouteEnabled(currentView)) {
+            return (
+                <ComingSoon
+                    feature={featureLabelFor(currentView)}
+                    onBack={() => setCurrentView('cadet-dashboard')}
+                />
+            );
+        }
+
         switch (currentView) {
             case 'settings': return <Settings onNavigate={setCurrentView} />;
             case 'learn-loop': return <LoopManager />;
@@ -263,6 +277,7 @@ const AppContent = () => {
             case 'leaderboard': return <Leaderboard />;
             case 'privacy-policy': return <PrivacyPolicy />;
             case 'terms-conditions': return <TermsAndConditions />;
+            case 'cookie-policy': return <CookiePolicy />;
             default: return <CadetDashboard onNavigate={setCurrentView} />;
         }
     };
@@ -287,29 +302,30 @@ const AppContent = () => {
             'leaderboard': 'Battalion Leaderboard',
             'privacy-policy': 'Privacy Policy',
             'terms-conditions': 'Terms & Conditions',
+            'cookie-policy': 'Cookie & Storage Policy',
         };
         return titles[currentView] || 'Samvada';
     };
 
     const getHeaderIcon = () => {
         const iconMap = {
-            'settings': <SettingsIcon className="w-5 h-5 mr-2 text-theme-muted" />,
-            'learn-loop': <RefreshCw className="w-5 h-5 mr-2 text-gold" />,
-            'doubt-solver': <Bot className="w-5 h-5 mr-2 text-gold" />,
-            'document-study': <Eye className="w-5 h-5 mr-2 text-gold" />,
-            'podcast-generator': <Mic className="w-5 h-5 mr-2 text-gold" />,
-            'tactical-theater': <Video className="w-5 h-5 mr-2 text-gold" />,
-            'quiz-assessment': <ClipboardList className="w-5 h-5 mr-2 text-gold" />,
-            'sample-paper': <FileText className="w-5 h-5 mr-2 text-gold-light" />,
-            'neural-arena': <Swords className="w-5 h-5 mr-2 text-gold" />,
-            'content-library': <BookOpen className="w-5 h-5 mr-2 text-gold" />,
-            'cadet-handbook': <FileText className="w-5 h-5 mr-2 text-gold" />,
-            'cadet-dashboard': <Home className="w-5 h-5 mr-2 text-gold" />,
-            'exam-prep': <Trophy className="w-5 h-5 mr-2 text-gold" />,
-            'grievance-portal': <Sparkles className="w-5 h-5 mr-2 text-gold" />,
-            'quartermaster': <FilePlus className="w-5 h-5 mr-2 text-gold" />,
+            'settings': <SettingsIcon className="w-5 h-5 text-theme-muted" />,
+            'learn-loop': <RefreshCw className="w-5 h-5 text-gold" />,
+            'doubt-solver': <Bot className="w-5 h-5 text-gold" />,
+            'document-study': <Eye className="w-5 h-5 text-gold" />,
+            'podcast-generator': <Mic className="w-5 h-5 text-gold" />,
+            'tactical-theater': <Video className="w-5 h-5 text-gold" />,
+            'quiz-assessment': <ClipboardList className="w-5 h-5 text-gold" />,
+            'sample-paper': <FileText className="w-5 h-5 text-gold-light" />,
+            'neural-arena': <Swords className="w-5 h-5 text-gold" />,
+            'content-library': <BookOpen className="w-5 h-5 text-gold" />,
+            'cadet-handbook': <FileText className="w-5 h-5 text-gold" />,
+            'cadet-dashboard': <Home className="w-5 h-5 text-gold" />,
+            'exam-prep': <Trophy className="w-5 h-5 text-gold" />,
+            'grievance-portal': <Sparkles className="w-5 h-5 text-gold" />,
+            'quartermaster': <FilePlus className="w-5 h-5 text-gold" />,
         };
-        return iconMap[currentView] || <Sparkles className="w-5 h-5 mr-2 text-gold" />;
+        return iconMap[currentView] || <Sparkles className="w-5 h-5 text-gold" />;
     };
 
     // ═══ RENDER PHASES ═══
@@ -319,9 +335,30 @@ const AppContent = () => {
             return <SplashScreen onComplete={handleSplashComplete} />;
         }
 
-        // Landing page (new users)
+        // Landing page (new users) — legal documents open without an account
         if (phase === 'landing') {
-            return <LandingPageV2 onGetStarted={handleGetStarted} />;
+            if (landingLegal) {
+                const LegalDoc = landingLegal === 'terms-conditions'
+                    ? TermsAndConditions
+                    : landingLegal === 'cookie-policy'
+                        ? CookiePolicy
+                        : PrivacyPolicy;
+
+                return (
+                    <div className="h-[100dvh] flex flex-col bg-theme-bg">
+                        <div className="px-4 md:px-8 pt-4 pb-2">
+                            <button
+                                onClick={() => setLandingLegal(null)}
+                                className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-theme-border text-[10px] font-semibold uppercase tracking-[0.2em] text-theme-muted hover:text-theme-primary hover:border-theme-primary/40 transition-colors"
+                            >
+                                <ChevronLeft className="w-3.5 h-3.5" /> Back to Samvada
+                            </button>
+                        </div>
+                        <LegalDoc />
+                    </div>
+                );
+            }
+            return <LandingPageV2 onGetStarted={handleGetStarted} onNavigate={setLandingLegal} />;
         }
 
         // Second splash (after landing → before login)
@@ -378,9 +415,9 @@ const AppContent = () => {
                 )}
 
                 <div className={`
-                    flex-1 flex flex-col h-full relative z-10 transition-all duration-500
-                    ${!isImmersiveView ? 'md:my-[2vh] md:mr-[2vh] md:rounded-[32px] border border-theme-border/8' : ''} 
-                    overflow-hidden bg-theme-surface/70 backdrop-blur-xl shadow-depth-xl
+                    flex-1 flex flex-col min-h-0 relative z-10 transition-all duration-500
+                    ${!isImmersiveView ? 'md:my-[2vh] md:mr-[2vh] md:h-[96vh] md:rounded-[32px] border border-theme-border/45 ring-1 ring-theme-text/5' : ''} 
+                    overflow-hidden bg-gradient-to-b from-theme-surface/95 via-theme-surface/80 to-theme-bg/70 backdrop-blur-xl shadow-depth-xl
                 `}>
                     <ChatHistorySidebar
                         isOpen={isHistoryOpen}
@@ -391,20 +428,78 @@ const AppContent = () => {
                             setIsHistoryOpen(false);
                         }}
                     />
+                    {/* Desktop page header — separates the chrome from the page body */}
+                    {!isImmersiveView && (
+                        <header className="hidden md:flex items-stretch justify-between gap-4 h-[76px] shrink-0 bg-theme-surface relative z-20 border-b border-theme-border">
+                            {/* Brass underline — the header's signature edge */}
+                            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-theme-primary/70 via-theme-primary/20 to-transparent" />
+
+                            <div className="flex items-center gap-4 px-6 lg:px-9 min-w-0">
+                                <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-theme-primary/10 border border-theme-primary/25 flex-shrink-0">
+                                    {getHeaderIcon()}
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-[9px] font-mono uppercase tracking-[0.24em] text-theme-muted/70 leading-none mb-1.5">
+                                        Samvada · Command Centre
+                                    </p>
+                                    <h2 className="font-serif text-[22px] leading-none text-theme-text truncate">
+                                        {getHeaderTitle()}
+                                    </h2>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 pr-6 lg:pr-9">
+                                <button
+                                    type="button"
+                                    onClick={() => window.dispatchEvent(new CustomEvent('open-universal-search'))}
+                                    className="inline-flex items-center gap-2 h-10 px-3.5 rounded-lg border border-theme-border text-theme-muted hover:text-theme-text hover:border-theme-primary/40 hover:bg-theme-text/5 transition-colors"
+                                    aria-label="Search"
+                                >
+                                    <Search className="w-4 h-4" />
+                                    <span className="hidden lg:inline text-[10px] font-mono uppercase tracking-[0.16em]">Search</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsHistoryOpen(true)}
+                                    className="inline-flex items-center gap-2 h-10 px-3.5 rounded-lg border border-theme-border text-theme-muted hover:text-theme-text hover:border-theme-primary/40 hover:bg-theme-text/5 transition-colors"
+                                    aria-label="Chat history"
+                                >
+                                    <ClipboardList className="w-4 h-4" />
+                                    <span className="hidden lg:inline text-[10px] font-mono uppercase tracking-[0.16em]">History</span>
+                                </button>
+                            </div>
+                        </header>
+                    )}
+
                     {/* Mobile Header */}
                     {!isImmersiveView && (
-                        <header className="md:hidden p-4 pt-8 flex items-center z-30 sticky top-0 bg-theme-bg/95 backdrop-blur-xl border-b border-theme-border shadow-sm">
-                            <button onClick={() => setIsSidebarOpen(true)} className="mr-3 text-theme-muted hover:text-theme-primary transition-colors cursor-none flex-shrink-0">
+                        <header className="md:hidden px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center gap-1 z-30 sticky top-0 bg-theme-bg/95 backdrop-blur-xl border-b border-theme-border shadow-sm">
+                            <button
+                                type="button"
+                                onClick={() => setIsSidebarOpen(true)}
+                                aria-label="Open menu"
+                                className="w-10 h-10 flex items-center justify-center rounded-lg text-theme-muted active:bg-theme-text/10 transition-colors flex-shrink-0"
+                            >
                                 <Menu className="w-5 h-5" />
                             </button>
-                            <h1 className="font-serif italic font-light flex items-center text-theme-text flex-1 min-w-0 overflow-hidden">
-                                <div className="flex-shrink-0">{getHeaderIcon()}</div>
+                            <h1 className="font-serif italic font-light flex items-center text-theme-text flex-1 min-w-0 overflow-hidden px-1">
+                                <div className="flex-shrink-0 mr-2">{getHeaderIcon()}</div>
                                 <span className="truncate">{getHeaderTitle()}</span>
                             </h1>
-                            <button onClick={() => window.dispatchEvent(new CustomEvent('open-universal-search'))} className="ml-2 text-theme-primary opacity-80 hover:opacity-100 transition-colors flex-shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => window.dispatchEvent(new CustomEvent('open-universal-search'))}
+                                aria-label="Search"
+                                className="w-10 h-10 flex items-center justify-center rounded-lg text-theme-primary opacity-85 active:bg-theme-text/10 transition-colors flex-shrink-0"
+                            >
                                 <Search className="w-5 h-5" />
                             </button>
-                            <button onClick={() => setIsHistoryOpen(true)} className="ml-2 text-theme-primary opacity-80 hover:opacity-100 transition-colors flex-shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setIsHistoryOpen(true)}
+                                aria-label="Chat history"
+                                className="w-10 h-10 flex items-center justify-center rounded-lg text-theme-primary opacity-85 active:bg-theme-text/10 transition-colors flex-shrink-0"
+                            >
                                 <ClipboardList className="w-5 h-5" />
                             </button>
                         </header>
@@ -415,6 +510,26 @@ const AppContent = () => {
                             {renderContent()}
                         </div>
                     </main>
+
+                    {/* Desktop page footer — closes the page the header opened */}
+                    {!isImmersiveView && (
+                        <footer className="flex items-center justify-between gap-3 min-h-[44px] md:h-[52px] px-4 md:px-6 lg:px-9 pb-[env(safe-area-inset-bottom)] md:pb-0 shrink-0 border-t border-theme-border bg-theme-bg/80 relative z-20">
+                            <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-theme-primary shadow-[0_0_10px_rgba(var(--theme-primary),0.8)] flex-shrink-0" />
+                                <span className="text-[10px] md:text-[11px] font-mono uppercase tracking-[0.14em] md:tracking-[0.2em] text-theme-muted truncate">
+                                    Samvada<span className="hidden sm:inline"> · Unity and Discipline</span>
+                                </span>
+                                <span className="hidden lg:inline text-[10px] font-mono uppercase tracking-[0.16em] text-theme-muted/45 pl-3 border-l border-theme-border">
+                                    v1.0 · NCC
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-3 md:gap-6 flex-shrink-0">
+                                <button type="button" onClick={() => setCurrentView('privacy-policy')} className="py-3 -my-3 text-[10px] md:text-[11px] font-mono uppercase tracking-[0.12em] md:tracking-[0.16em] text-theme-muted hover:text-theme-primary hover:underline underline-offset-4 transition-colors">Privacy</button>
+                                <button type="button" onClick={() => setCurrentView('terms-conditions')} className="py-3 -my-3 text-[10px] md:text-[11px] font-mono uppercase tracking-[0.12em] md:tracking-[0.16em] text-theme-muted hover:text-theme-primary hover:underline underline-offset-4 transition-colors">Terms</button>
+                                <button type="button" onClick={() => setCurrentView('cookie-policy')} className="py-3 -my-3 text-[10px] md:text-[11px] font-mono uppercase tracking-[0.12em] md:tracking-[0.16em] text-theme-muted hover:text-theme-primary hover:underline underline-offset-4 transition-colors">Cookies</button>
+                            </div>
+                        </footer>
+                    )}
                 </div>
 
                 {/* ═══ Floating Podcast Mini-Player ═══ */}

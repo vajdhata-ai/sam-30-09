@@ -70,6 +70,8 @@ const ArenaSplash = ({ onComplete }) => {
     );
 };
 
+import { usePerformance } from '../contexts/PerformanceContext';
+
 const NeuralArena = ({ onNavigate, setIsCollapsed }) => {
     const { isDark } = useTheme();
 
@@ -80,10 +82,9 @@ const NeuralArena = ({ onNavigate, setIsCollapsed }) => {
     const [quizData, setQuizData] = useState(null);
     const [battleState, setBattleState] = useState('idle'); // idle | loading | active
 
-    const [stats, setStats] = useState(() => {
-        const saved = localStorage.getItem('aurem_stats');
-        return saved ? JSON.parse(saved) : { xp: 0, level: 1, battles: 0, wins: 0 };
-    });
+    const { recordBattle, getLevelInfo, battles, wins } = usePerformance();
+    const levelInfo = getLevelInfo();
+    const stats = { xp: levelInfo.xp, level: levelInfo.level, battles, wins };
 
     const getRank = (lvl) => {
         if (lvl <= 5) return { name: 'Novice', color: 'text-slate-400', bg: 'bg-slate-400/10' };
@@ -94,8 +95,8 @@ const NeuralArena = ({ onNavigate, setIsCollapsed }) => {
     };
 
     const rank = getRank(stats.level);
-    const nextLevelXP = Math.pow(stats.level, 2) * 100;
-    const progress = (stats.xp / nextLevelXP) * 100;
+    const nextLevelXP = levelInfo.nextLevelXp;
+    const progress = levelInfo.progressPercentage;
 
     const startBattle = async (e) => {
         if (e) e.preventDefault();
@@ -129,30 +130,11 @@ const NeuralArena = ({ onNavigate, setIsCollapsed }) => {
     };
 
     const handleBattleComplete = (results) => {
-        const difficultyMultiplier = { 'Normal': 1, 'Heroic': 1.5, 'Godly': 2.5 }[difficulty];
-        const earnedXP = Math.round(results.score * 0.1 * difficultyMultiplier);
+        const difficultyMultiplier = { 'Normal': 1, 'Heroic': 1.5, 'Godly': 2.5 }[difficulty] || 1;
+        const hostility = typeof results?.score === 'number' ? results.score : 0;
+        const earnedXP = Math.max(10, Math.round(hostility * 0.5 * difficultyMultiplier));
 
-        setStats(prev => {
-            let newXP = prev.xp + earnedXP;
-            let newLevel = prev.level;
-            let reqXP = Math.pow(newLevel, 2) * 100;
-
-            while (newXP >= reqXP) {
-                newXP -= reqXP;
-                newLevel++;
-                reqXP = Math.pow(newLevel, 2) * 100;
-            }
-
-            const newStats = {
-                ...prev,
-                xp: newXP,
-                level: newLevel,
-                battles: prev.battles + 1,
-                wins: prev.wins + (results.isWinner ? 1 : 0)
-            };
-            localStorage.setItem('aurem_stats', JSON.stringify(newStats));
-            return newStats;
-        });
+        recordBattle({ won: Boolean(results?.isWinner), xp: earnedXP });
     };
 
     if (showSplash) {

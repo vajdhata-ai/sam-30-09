@@ -10,8 +10,9 @@ import {
 
 export const CadetDashboard = ({ onNavigate }) => {
   const { currentUser, userProfile } = useAuth();
-  const { getLevelInfo } = usePerformance();
+  const { getLevelInfo, getPerformanceData } = usePerformance();
   const levelInfo = getLevelInfo();
+  const { accuracy, quizzesTaken } = getPerformanceData();
 
   const {
     curriculum,
@@ -22,19 +23,24 @@ export const CadetDashboard = ({ onNavigate }) => {
     userStats
   } = useCurriculum();
 
-  const [greeting, setGreeting] = useState('Jai Hind, Cadet');
+  const [greeting, setGreeting] = useState('Jai Hind');
 
   useEffect(() => {
     const hour = new Date().getHours();
-    if (hour < 12) setGreeting('Good Morning, Cadet');
-    else if (hour < 18) setGreeting('Good Afternoon, Cadet');
-    else setGreeting('Good Evening, Cadet');
+    if (hour < 12) setGreeting('Good Morning');
+    else if (hour < 18) setGreeting('Good Afternoon');
+    else setGreeting('Good Evening');
   }, []);
 
-  const totalXP = userStats?.totalScore || 0;
+  const totalXP = levelInfo.xp;
   const streakDays = userStats?.streakDays || 1;
   const regimentalNo = userProfile?.regimentalNumber || 'NCC/2025/SD/78214';
-  const cadetRank = userProfile?.rank || userStats?.rank || 'Cadet';
+  // Progress can arrive as a 0–1 fraction or a 0–100 percentage depending on
+  // the curriculum source; normalise before display.
+  const syllabusPct = overallProgress <= 1
+    ? Math.round(overallProgress * 100)
+    : Math.round(overallProgress);
+  const quizAccuracy = Math.round(accuracy * 100);
   const cadetWing = (userProfile?.wing || 'Army').toUpperCase();
   const cadetBattalion = userProfile?.battalion || '1st Delhi Battalion';
 
@@ -96,13 +102,13 @@ export const CadetDashboard = ({ onNavigate }) => {
               {/* Linear Certification XP Gauge */}
               <div className="pt-2 max-w-md space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider">
-                  <span className="text-slate-400">Certificate B / C Readiness</span>
-                  <span className="text-[#D4AF37]">{totalXP} XP / 1,500 XP</span>
+                  <span className="text-slate-400">Level {levelInfo.level} · {levelInfo.rankTitle}</span>
+                  <span className="text-[#D4AF37]">{totalXP.toLocaleString()} / {levelInfo.xpForNextLevel.toLocaleString()} XP</span>
                 </div>
                 <div className="h-2 w-full bg-black/60 rounded-full border border-white/10 overflow-hidden p-0.5">
                   <div
                     className="h-full bg-gradient-to-r from-[#997D24] via-[#D4AF37] to-[#F5D061] rounded-full shadow-[0_0_12px_rgba(212,175,55,0.8)] transition-all duration-1000 ease-out"
-                    style={{ width: totalXP > 0 ? `${Math.min(100, (totalXP / 1500) * 100)}%` : "0%" }}
+                    style={{ width: `${levelInfo.progressPercentage}%` }}
                   />
                 </div>
               </div>
@@ -111,18 +117,18 @@ export const CadetDashboard = ({ onNavigate }) => {
             {/* Right: Telemetry Cockpit (4 Regimental Precision Gauges) */}
             <div className="grid grid-cols-2 gap-3 shrink-0">
               <div className="p-4 rounded-2xl bg-black/40 border border-[#D4AF37]/20 backdrop-blur-xl flex flex-col justify-between space-y-2 min-w-[135px]">
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/70">Turnout Standard</span>
-                <span className="text-xl md:text-2xl font-black text-white font-mono">96%</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/70">Syllabus Progress</span>
+                <span className="text-xl md:text-2xl font-black text-white font-mono">{syllabusPct}%</span>
                 <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> Exemplary
+                  <CheckCircle2 className="w-3 h-3" /> {syllabusPct > 0 ? 'In progress' : 'Not started'}
                 </span>
               </div>
 
               <div className="p-4 rounded-2xl bg-black/40 border border-[#D4AF37]/20 backdrop-blur-xl flex flex-col justify-between space-y-2 min-w-[135px]">
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/70">Shooting Group</span>
-                <span className="text-xl md:text-2xl font-black text-white font-mono">1.1 in</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/70">Quiz Accuracy</span>
+                <span className="text-xl md:text-2xl font-black text-white font-mono">{quizAccuracy}%</span>
                 <span className="text-[10px] text-[#D4AF37] font-bold flex items-center gap-1">
-                  <Award className="w-3 h-3" /> Marksman
+                  <Award className="w-3 h-3" /> {quizzesTaken > 0 ? `${quizzesTaken} graded` : 'No quizzes yet'}
                 </span>
               </div>
 
@@ -135,9 +141,9 @@ export const CadetDashboard = ({ onNavigate }) => {
               </div>
 
               <div className="p-4 rounded-2xl bg-black/40 border border-[#D4AF37]/20 backdrop-blur-xl flex flex-col justify-between space-y-2 min-w-[135px]">
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/70">Battalion Rank</span>
-                <span className="text-lg md:text-xl font-black text-white truncate">{cadetRank}</span>
-                <span className="text-[10px] text-[#D4AF37] font-bold">Top 5% Cohort</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]/70">Cadet Rank</span>
+                <span className="text-lg md:text-xl font-black text-white truncate">{levelInfo.rankTitle}</span>
+                <span className="text-[10px] text-[#D4AF37] font-bold">Level {levelInfo.level} · {levelInfo.rankAbbr}</span>
               </div>
             </div>
 
@@ -238,7 +244,7 @@ export const CadetDashboard = ({ onNavigate }) => {
             </div>
             <button
               onClick={() => onNavigate('content-library')}
-              className="text-xs font-bold text-[#D4AF37] hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-[#D4AF37] hover:underline flex items-center gap-1 py-2 -my-2"
             >
               <span>Explore Entire Library</span>
               <ChevronRight className="w-3.5 h-3.5" />

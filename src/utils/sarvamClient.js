@@ -13,13 +13,10 @@
  *   - Expert (Kabir): 'anand' — Calm, authoritative male voice
  */
 
-import { keyManager } from './keyManager';
+import { getIdToken } from './serverAI';
 
-// In dev: Vite proxy handles CORS (/sarvam-api → api.sarvam.ai)
-// In prod: Express backend proxy handles it (/api/ai/tts-proxy → api.sarvam.ai)
-const SARVAM_TTS_URL = import.meta.env.DEV
-    ? '/sarvam-api/text-to-speech'
-    : '/api/ai/tts-proxy';
+// Always through our own authenticated proxy — the Sarvam key stays server-side.
+const SARVAM_TTS_URL = '/api/ai/tts-proxy';
 
 // Voice configs for podcast speakers
 const SPEAKER_VOICES = {
@@ -38,8 +35,7 @@ const SPEAKER_VOICES = {
  * @returns {string} - Base64 audio data URL ready to play
  */
 export async function callSarvamTTS(text, options = {}, _retryCount = 0) {
-    const apiKey = keyManager.getKey('sarvam');
-    if (!apiKey) throw new Error("No available Sarvam API keys.");
+    const idToken = await getIdToken();
 
     // Resolve voice config
     const role = (options.speaker || 'explainer').toLowerCase();
@@ -84,20 +80,16 @@ export async function callSarvamTTS(text, options = {}, _retryCount = 0) {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'api-subscription-key': apiKey
+                    'Authorization': `Bearer ${idToken}`
                 },
                 body: JSON.stringify(payload)
             });
 
             if (!response.ok) {
                 // Exhausted key — rotate and retry
-                if (response.status === 429 || response.status === 403 || response.status === 402) {
-                    keyManager.markKeyExhausted('sarvam');
-
-                    if (_retryCount < 9) {
-                        console.warn(`[Sarvam TTS] ${response.status}. Retrying with next key (${_retryCount + 1}/9)...`);
-                        return callSarvamTTS(text, options, _retryCount + 1);
-                    }
+                if ((response.status === 429 || response.status === 403 || response.status === 402) && _retryCount < 2) {
+                    await new Promise((resolve) => setTimeout(resolve, 1500 * (_retryCount + 1)));
+                    return callSarvamTTS(text, options, _retryCount + 1);
                 }
 
                 const errText = await response.text();
@@ -120,10 +112,9 @@ export async function callSarvamTTS(text, options = {}, _retryCount = 0) {
         return `data:audio/wav;base64,${audioBase64}`;
 
     } catch (err) {
-        // On network error, try rotating key
-        if (_retryCount < 9 && (err.message.includes('fetch') || err.message.includes('network'))) {
-            keyManager.markKeyExhausted('sarvam');
-            console.warn(`[Sarvam TTS] Network error, rotating key (${_retryCount + 1}/9)...`);
+        // One retry on a transient network failure
+        if (_retryCount < 2 && (err.message.includes('fetch') || err.message.includes('network'))) {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
             return callSarvamTTS(text, options, _retryCount + 1);
         }
         throw err;
